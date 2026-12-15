@@ -1,0 +1,29 @@
+93bbc98 | Abdul Moeed | 2026-12-15 21:28 | Merge initial GitHub commit
+bf195e6 | Abdul Moeed | 2026-12-15 21:17 | README, pinned requirements, .env.example
+597c078 | Abdul Moeed | 2026-12-15 21:17 | Import analysis
+92ac9c6 | Abdul Moeed | 2026-12-15 21:16 | Lint and format (black/flake8 100 cols), fix B101 assert in train.py, document bandit B608 exceptions
+a8dfe50 | Abdul Moeed | 2026-12-15 21:15 | Refactor ScoringService._predict (CC 14) into _reason_to_skip_model, _call_model, _replace_invalid
+b1d137e | Abdul Moeed | 2026-12-15 21:15 | Close registry file and test DB connections (ResourceWarnings)
+87618f4 | Abdul Moeed | 2026-12-15 21:13 | Speed up age_band (hot path in re-ranking): TC-31 p95 ~145 ms
+89acfe0 | Abdul Moeed | 2026-12-15 21:12 | Fix D-07: worklist hides appointments cancelled after they were scored (FR-06)
+f93d1d7 | Abdul Moeed | 2026-12-15 21:12 | Failure-injection script; new test: appointment cancelled after scoring must leave the worklist (fails: D-07)
+3174e46 | Abdul Moeed | 2026-12-15 21:11 | Evaluation harness (A1 split, rolling folds, groups, bootstrap, errors); demo and data scripts; review margin 0.05 -> 0.01 after measuring review-tab size
+cfdde2e | Abdul Moeed | 2026-12-15 21:06 | Fix D-06: on save, score only the saved appointment and re-rank the day from stored scores (TC-31 p95 398 ms -> ~180 ms)
+00755c0 | Abdul Moeed | 2026-12-15 21:05 | Fix D-05: review cut-off is the boundary between listed and next row; mark dataset checksum as non-secret for detect-secrets
+6e97fd9 | Abdul Moeed | 2026-12-15 21:04 | Fix D-04: infer DOB from every recorded age (training/serving age skew found by parity test)
+828087e | Abdul Moeed | 2026-12-15 21:03 | v2: rebuild prototype to match Assignments 1-2 (GB model, rule-v1, OutreachPolicy, noshow_ tables, worklist); tests TC-01..TC-37 (5 failing)
+0372a08 | abdulllmoeed | 2026-12-15 20:47 | Initial commit
+4cd10cd | Abdul Moeed | 2026-12-15 20:34 | Update saved git log
+ccff537 | Abdul Moeed | 2026-12-15 20:34 | Re-run demo on final code
+4a31f35 | Abdul Moeed | 2026-12-15 20:30 | Update saved git log
+4c0c832 | Abdul Moeed | 2026-12-15 20:30 | Save final test run output
+c15dd0b | Abdul Moeed | 2026-12-15 20:29 | Evaluate the same C selection as training; refresh saved results
+f910585 | Abdul Moeed | 2026-12-15 20:28 | Fix D-03: privacy log listed empty fields as removed; add failure-injection script and saved results
+7feb938 | Abdul Moeed | 2026-12-15 20:27 | Test baseline checklist branches; close test DB connections
+a3833fd | Abdul Moeed | 2026-12-15 20:26 | Lint config (flake8/black 100 cols), black formatting, README with setup steps
+8339732 | Abdul Moeed | 2026-12-15 20:26 | Refactor: split PredictionService.predict into _decide, _call_ai, _baseline (CC 17 -> 3)
+05ea9c4 | Abdul Moeed | 2026-12-15 20:25 | Fix D-02: cancel queued AI calls on timeout and skip AI while calls are stuck
+d8f3878 | Abdul Moeed | 2026-12-15 20:24 | Add TC-32b: fallback under load must recover (currently failing, D-02)
+f73f69d | Abdul Moeed | 2026-12-15 20:24 | Fix D-01: serialise SQLite writes with a lock (TC-32 concurrent requests)
+0a6a396 | Abdul Moeed | 2026-12-15 20:23 | Add pytest suite TC-01..TC-39 and evaluation harness
+8431631 | Abdul Moeed | 2026-12-15 20:21 | Prototype: AI adapter, rules, data access, service, web UI, data + training scripts

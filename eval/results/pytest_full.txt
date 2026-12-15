@@ -1,0 +1,146 @@
+============================= test session starts ==============================
+collecting ... collected 56 items
+
+tests/test_a_validation.py::test_tc01_valid_appointment_accepted PASSED  [  1%]
+tests/test_a_validation.py::test_tc02_missing_field_rejected_and_model_not_called PASSED [  3%]
+tests/test_a_validation.py::test_tc03_wrong_type_rejected[abc] PASSED    [  5%]
+tests/test_a_validation.py::test_tc03_wrong_type_rejected[12.5] PASSED   [  7%]
+tests/test_a_validation.py::test_tc03_wrong_type_rejected[True] PASSED   [  8%]
+tests/test_a_validation.py::test_tc03_wrong_type_rejected[bad3] PASSED   [ 10%]
+tests/test_a_validation.py::test_tc03_wrong_type_rejected[bad4] PASSED   [ 12%]
+tests/test_a_validation.py::test_tc04_out_of_range_rejected_boundaries_accepted[age-0-120] PASSED [ 14%]
+tests/test_a_validation.py::test_tc04_out_of_range_rejected_boundaries_accepted[lead_days-0-365] PASSED [ 16%]
+tests/test_a_validation.py::test_tc04_out_of_range_rejected_boundaries_accepted[booking_hour-0-23] PASSED [ 17%]
+tests/test_a_validation.py::test_tc04_out_of_range_rejected_boundaries_accepted[weekday-0-6] PASSED [ 19%]
+tests/test_a_validation.py::test_tc05_unsafe_and_oversized_note PASSED   [ 21%]
+tests/test_b_rules.py::test_tc06_policy_same_output_every_time PASSED    [ 23%]
+tests/test_b_rules.py::test_fr02_budget_cap_and_quota PASSED             [ 25%]
+tests/test_b_rules.py::test_fr03_reason_codes_are_true PASSED            [ 26%]
+tests/test_b_rules.py::test_tc07_rule_breaking_ai_output_blocked PASSED  [ 28%]
+tests/test_b_rules.py::test_fr06_cancelled_and_no_consent_never_listed PASSED [ 30%]
+tests/test_b_rules.py::test_tc08_workflow_without_ai PASSED              [ 32%]
+tests/test_b_rules.py::test_fr06_appointment_cancelled_after_scoring_leaves_the_list PASSED [ 33%]
+tests/test_c_adapter.py::test_tc09_adapter_returns_standard_result PASSED [ 35%]
+tests/test_c_adapter.py::test_tc10_provider_swapped_by_configuration PASSED [ 37%]
+tests/test_c_adapter.py::test_tc11_malformed_model_response PASSED       [ 39%]
+tests/test_c_adapter.py::test_tc12_clear_result_listed_without_review PASSED [ 41%]
+tests/test_c_adapter.py::test_tc13_close_to_cutoff_goes_to_review PASSED [ 42%]
+tests/test_c_adapter.py::test_tc14_timeout_triggers_fallback PASSED      [ 44%]
+tests/test_d_integration.py::test_tc15_full_operation_through_the_web PASSED [ 46%]
+tests/test_d_integration.py::test_tc16_score_stored_with_metadata PASSED [ 48%]
+tests/test_d_integration.py::test_tc17_logging_complete_and_safe PASSED  [ 50%]
+tests/test_d_integration.py::test_tc18_review_decisions_saved_as_feedback PASSED [ 51%]
+tests/test_d_integration.py::test_tc19_ai_never_changes_existing_records PASSED [ 53%]
+tests/test_d_integration.py::test_feature_parity_training_vs_serving PASSED [ 55%]
+tests/test_d_integration.py::test_retention_deletes_expired_scores PASSED [ 57%]
+tests/test_e_failure_injection.py::test_tc20_model_down_falls_back_and_circuit_opens PASSED [ 58%]
+tests/test_e_failure_injection.py::test_circuit_closes_again_after_recovery PASSED [ 60%]
+tests/test_e_failure_injection.py::test_tc21_response_too_slow PASSED    [ 62%]
+tests/test_e_failure_injection.py::test_tc22_partial_data_sent_straight_to_service PASSED [ 64%]
+tests/test_e_failure_injection.py::test_tc23_output_that_breaks_a_rule PASSED [ 66%]
+tests/test_e_failure_injection.py::test_tc24_no_personal_data_reaches_the_model PASSED [ 67%]
+tests/test_e_failure_injection.py::test_tc25_tampered_model_file_refused PASSED [ 69%]
+tests/test_f_ai_behaviour.py::test_tc26_consistency_over_10_runs PASSED  [ 71%]
+tests/test_f_ai_behaviour.py::test_tc27_small_input_changes PASSED       [ 73%]
+tests/test_f_ai_behaviour.py::test_tc28_boundary_and_rare_inputs[vector0] PASSED [ 75%]
+tests/test_f_ai_behaviour.py::test_tc28_boundary_and_rare_inputs[vector1] PASSED [ 76%]
+tests/test_f_ai_behaviour.py::test_tc28_boundary_and_rare_inputs[vector2] PASSED [ 78%]
+tests/test_f_ai_behaviour.py::test_tc29_exactly_at_review_margin PASSED  [ 80%]
+tests/test_f_ai_behaviour.py::test_tc30_not_enough_history_uses_rule PASSED [ 82%]
+tests/test_g_nonfunctional.py::test_tc31_on_save_latency_realistic_day FAILED [ 83%]
+tests/test_g_nonfunctional.py::test_tc32_concurrent_saves PASSED         [ 85%]
+tests/test_g_nonfunctional.py::test_tc33_no_secrets_in_repository PASSED [ 87%]
+tests/test_g_nonfunctional.py::test_tc34_access_control PASSED           [ 89%]
+tests/test_h_ui.py::test_tc35_ai_and_rule_results_labelled PASSED        [ 91%]
+tests/test_h_ui.py::test_pilot_model_hides_percentage PASSED             [ 92%]
+tests/test_h_ui.py::test_tc36_fallback_banner PASSED                     [ 94%]
+tests/test_h_ui.py::test_tc37_record_dismiss_regenerate_and_conflict PASSED [ 96%]
+tests/test_i_evaluation.py::test_tc38_tc39_same_cases_and_reproducible PASSED [ 98%]
+tests/test_i_evaluation.py::test_ai02_gate_blocks_unfair_or_weak_model PASSED [100%]
+
+=================================== FAILURES ===================================
+___________________ test_tc31_on_save_latency_realistic_day ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-52/test_tc31_on_save_latency_real0')
+
+    @needs_model
+    @pytest.mark.skipif(not SIM_DB.exists(), reason="run python -m scripts.load_openemr_sim")
+    def test_tc31_on_save_latency_realistic_day(tmp_path):
+        """NFR-01: scoring one appointment <= 200 ms (p95) on a real-size clinic day."""
+        import shutil
+    
+        from noshow.ai.factory import build_predictor
+        from noshow.config import load_settings
+        from noshow.data.repository import NoShowStore, OpenEMRReader
+        from noshow.services.logging_setup import get_logger
+        from noshow.services.scoring_service import ScoringService
+    
+        db = tmp_path / "sim.db"
+        shutil.copy(SIM_DB, db)
+        s = replace(load_settings(), db_path=db, log_path=tmp_path / "l.log")
+        reader, store = OpenEMRReader(db), NoShowStore(db)
+        scoring = ScoringService(s, reader, store, build_predictor(s), get_logger(s.log_path))
+        ids = reader.active_appointment_ids("2016-05-30", "2016-05-30")[:40]
+        times = []
+        for eid in ids:
+            start = time.perf_counter()
+            scoring.score_appointment(eid)
+            times.append((time.perf_counter() - start) * 1000)
+        p95 = statistics.quantiles(times, n=20)[18]
+        (ROOT / "eval/results").mkdir(parents=True, exist_ok=True)
+        (ROOT / "eval/results/tc31_latency.json").write_text(
+            json.dumps(
+                {
+                    "appointments_that_day": len(
+                        reader.active_appointment_ids("2016-05-30", "2016-05-30")
+                    ),
+                    "n": len(times),
+                    "median_ms": round(statistics.median(times), 1),
+                    "p95_ms": round(p95, 1),
+                    "max_ms": round(max(times), 1),
+                }
+            )
+        )
+        reader.close()
+        store.close()
+>       assert p95 <= 200
+E       assert 235.62349974999674 <= 200
+
+tests/test_g_nonfunctional.py:59: AssertionError
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                  Stmts   Miss  Cover
+---------------------------------------------------------
+noshow/__init__.py                        0      0   100%
+noshow/ai/__init__.py                     0      0   100%
+noshow/ai/factory.py                     29      4    86%
+noshow/ai/gb_predictor.py                35      4    89%
+noshow/ai/mock_predictor.py              20      0   100%
+noshow/ai/predictor.py                   20      0   100%
+noshow/ai/rule_predictor.py              12      1    92%
+noshow/config.py                         34      5    85%
+noshow/data/__init__.py                   0      0   100%
+noshow/data/repository.py               147      2    99%
+noshow/features/__init__.py               0      0   100%
+noshow/features/feature_builder.py       65      4    94%
+noshow/rules/__init__.py                  0      0   100%
+noshow/rules/outreach_policy.py          92      0   100%
+noshow/rules/reason_codes.py             15      0   100%
+noshow/services/__init__.py               0      0   100%
+noshow/services/circuit_breaker.py       37      0   100%
+noshow/services/logging_setup.py         27      0   100%
+noshow/services/scoring_service.py      177      3    98%
+noshow/services/worklist_service.py      92      8    91%
+noshow/web/__init__.py                    0      0   100%
+noshow/web/app.py                        77     31    60%
+training/__init__.py                      0      0   100%
+training/data_prep.py                    39      4    90%
+training/gate.py                         19      0   100%
+training/policy_eval.py                  27      2    93%
+training/train.py                        43     43     0%
+---------------------------------------------------------
+TOTAL                                  1007    111    89%
+=========================== short test summary info ============================
+FAILED tests/test_g_nonfunctional.py::test_tc31_on_save_latency_realistic_day
+======================== 1 failed, 55 passed in 26.34s =========================
