@@ -1,0 +1,274 @@
+{
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.1"
+  },
+  "main": {
+    "seed": 42,
+    "split": {
+      "train": 18000,
+      "validation": 6000,
+      "test": 6000
+    },
+    "test_no_show_rate": 0.2805,
+    "ai_threshold_from_validation": 0.26,
+    "train_seconds": 0.012,
+    "overall": {
+      "baseline": {
+        "recall": 0.549,
+        "precision": 0.3657,
+        "f1": 0.439,
+        "roc_auc": 0.6204,
+        "pr_auc": 0.3657,
+        "brier": 0.2147,
+        "flag_rate": 0.4212
+      },
+      "ai_at_0.5": {
+        "recall": 0.1408,
+        "precision": 0.5697,
+        "f1": 0.2258,
+        "roc_auc": 0.6684,
+        "pr_auc": 0.4336,
+        "brier": 0.1875,
+        "flag_rate": 0.0693
+      },
+      "ai_tuned": {
+        "recall": 0.6578,
+        "precision": 0.3841,
+        "f1": 0.485,
+        "roc_auc": 0.6684,
+        "pr_auc": 0.4336,
+        "brier": 0.1875,
+        "flag_rate": 0.4803
+      },
+      "hybrid_system": {
+        "recall": 0.656,
+        "precision": 0.3837,
+        "f1": 0.4842,
+        "roc_auc": 0.6682,
+        "pr_auc": 0.4335,
+        "brier": 0.1875,
+        "flag_rate": 0.4795
+      }
+    },
+    "share_sent_to_human_review": 0.3505,
+    "by_group": {
+      "all": {
+        "n": 6000,
+        "no_show_rate": 0.281,
+        "baseline": {
+          "recall": 0.549,
+          "precision": 0.3657,
+          "f1": 0.439,
+          "roc_auc": 0.6204,
+          "pr_auc": 0.3657,
+          "brier": 0.2147,
+          "flag_rate": 0.4212
+        },
+        "ai": {
+          "recall": 0.6578,
+          "precision": 0.3841,
+          "f1": 0.485,
+          "roc_auc": 0.6684,
+          "pr_auc": 0.4336,
+          "brier": 0.1875,
+          "flag_rate": 0.4803
+        }
+      },
+      "common: adults 31-64": {
+        "n": 3118,
+        "no_show_rate": 0.252,
+        "baseline": {
+          "recall": 0.4624,
+          "precision": 0.35,
+          "f1": 0.3985,
+          "roc_auc": 0.6165,
+          "pr_auc": 0.3246,
+          "brier": 0.2016,
+          "flag_rate": 0.3326
+        },
+        "ai": {
+          "recall": 0.6166,
+          "precision": 0.3604,
+          "f1": 0.4549,
+          "roc_auc": 0.6628,
+          "pr_auc": 0.3899,
+          "brier": 0.1775,
+          "flag_rate": 0.4307
+        }
+      },
+      "young 15-30": {
+        "n": 1831,
+        "no_show_rate": 0.354,
+        "baseline": {
+          "recall": 0.6312,
+          "precision": 0.4203,
+          "f1": 0.5046,
+          "roc_auc": 0.6064,
+          "pr_auc": 0.4351,
+          "brier": 0.2415,
+          "flag_rate": 0.5314
+        },
+        "ai": {
+          "recall": 0.7284,
+          "precision": 0.4279,
+          "f1": 0.5391,
+          "roc_auc": 0.6524,
+          "pr_auc": 0.5098,
+          "brier": 0.2145,
+          "flag_rate": 0.6024
+        }
+      },
+      "elderly 65+": {
+        "n": 637,
+        "no_show_rate": 0.229,
+        "baseline": {
+          "recall": 0.4726,
+          "precision": 0.2974,
+          "f1": 0.3651,
+          "roc_auc": 0.6073,
+          "pr_auc": 0.3007,
+          "brier": 0.1948,
+          "flag_rate": 0.3642
+        },
+        "ai": {
+          "recall": 0.4452,
+          "precision": 0.414,
+          "f1": 0.429,
+          "roc_auc": 0.6695,
+          "pr_auc": 0.3701,
+          "brier": 0.1667,
+          "flag_rate": 0.2465
+        }
+      },
+      "rare: lead time > 60 days": {
+        "n": 44,
+        "no_show_rate": 0.5,
+        "baseline": {
+          "recall": 0.6818,
+          "precision": 0.6,
+          "f1": 0.6383,
+          "roc_auc": 0.6725,
+          "pr_auc": 0.6507,
+          "brier": 0.2355,
+          "flag_rate": 0.5682
+        },
+        "ai": {
+          "recall": 1.0,
+          "precision": 0.5,
+          "f1": 0.6667,
+          "roc_auc": 0.6343,
+          "pr_auc": 0.6635,
+          "brier": 0.2557,
+          "flag_rate": 1.0
+        }
+      },
+      "rare: new patient (no history)": {
+        "n": 14,
+        "note": "too few cases"
+      },
+      "rare: 3+ past no-shows": {
+        "n": 633,
+        "no_show_rate": 0.428,
+        "baseline": {
+          "recall": 1.0,
+          "precision": 0.4281,
+          "f1": 0.5996,
+          "roc_auc": 0.5827,
+          "pr_auc": 0.4813,
+          "brier": 0.2725,
+          "flag_rate": 1.0
+        },
+        "ai": {
+          "recall": 0.9926,
+          "precision": 0.4325,
+          "f1": 0.6025,
+          "roc_auc": 0.6409,
+          "pr_auc": 0.5488,
+          "brier": 0.2353,
+          "flag_rate": 0.9826
+        }
+      }
+    }
+  },
+  "latency": {
+    "requests": 1000,
+    "ai_ms": {
+      "median": 0.1981,
+      "p95": 0.3084
+    },
+    "baseline_ms": {
+      "median": 0.0005,
+      "p95": 0.0009
+    },
+    "peak_memory_mb": 160.8,
+    "api_cost": "0 (model runs locally)"
+  },
+  "repeat_runs": [
+    {
+      "seed": 42,
+      "baseline_f1": 0.439,
+      "ai_f1": 0.485,
+      "baseline_auc": 0.6204,
+      "ai_auc": 0.6684,
+      "baseline_recall": 0.549,
+      "ai_recall": 0.6578
+    },
+    {
+      "seed": 43,
+      "baseline_f1": 0.4377,
+      "ai_f1": 0.467,
+      "baseline_auc": 0.6267,
+      "ai_auc": 0.6548,
+      "baseline_recall": 0.5547,
+      "ai_recall": 0.6387
+    },
+    {
+      "seed": 44,
+      "baseline_f1": 0.4432,
+      "ai_f1": 0.4719,
+      "baseline_auc": 0.6249,
+      "ai_auc": 0.6608,
+      "baseline_recall": 0.5545,
+      "ai_recall": 0.7219
+    },
+    {
+      "seed": 45,
+      "baseline_f1": 0.4551,
+      "ai_f1": 0.4839,
+      "baseline_auc": 0.6405,
+      "ai_auc": 0.6789,
+      "baseline_recall": 0.5763,
+      "ai_recall": 0.7239
+    },
+    {
+      "seed": 46,
+      "baseline_f1": 0.4446,
+      "ai_f1": 0.4873,
+      "baseline_auc": 0.6231,
+      "ai_auc": 0.6671,
+      "baseline_recall": 0.5512,
+      "ai_recall": 0.6857
+    }
+  ],
+  "repeat_summary": {
+    "baseline_f1": {
+      "mean": 0.4439,
+      "std": 0.0061
+    },
+    "ai_f1": {
+      "mean": 0.479,
+      "std": 0.008
+    },
+    "baseline_auc": {
+      "mean": 0.6271,
+      "std": 0.007
+    },
+    "ai_auc": {
+      "mean": 0.666,
+      "std": 0.0081
+    }
+  }
+}

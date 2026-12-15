@@ -76,3 +76,22 @@ def test_tc34_access_control(make_service, valid_request):
         svc.read_logs("desk1", "front_desk")
     denied = [a for a in svc.repo.audit_entries() if not a["allowed"]]
     assert len(denied) >= 2
+
+
+def test_tc32b_fallback_under_load_recovers(make_service, valid_request):
+    """A burst of slow model calls must not block healthy calls afterwards."""
+    from app.ai.mock_adapter import MockNoShowPredictor
+
+    mock = MockNoShowPredictor(probability=0.9, delay_seconds=1.0)
+    svc = make_service(mock, ai_timeout_seconds=0.2)
+
+    def one(i):
+        return svc.predict(dict(valid_request, appointment_id=7000 + i))
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        burst = list(pool.map(one, range(16)))
+    assert all(r["source"] == "baseline" for r in burst)  # fallback under load
+    time.sleep(1.2)  # the model has recovered and in-flight calls are done
+    mock.delay_seconds = 0
+    after = svc.predict(dict(valid_request, appointment_id=7100))
+    assert after["source"] == "ai", after["reason"]
