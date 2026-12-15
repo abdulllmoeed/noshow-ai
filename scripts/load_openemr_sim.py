@@ -27,6 +27,28 @@ ROOT = Path(__file__).resolve().parent.parent
 SIM_TODAY = TEST_START
 
 
+def infer_dobs(df):
+    """A DOB that reproduces the dataset's age on EVERY appointment of the patient.
+
+    Defect D-04: the first version used 1 January of (year - age at first visit),
+    which is wrong for patients who had a birthday between two visits (103 of
+    3,909 appointments on 2016-05-25 got an age one year too low). If a
+    patient's age goes up from a to a+1, the birthday is put on the first day
+    the dataset shows a+1, so both earlier and later ages come out right.
+    """
+    dobs = {}
+    for key, g in df.groupby("patient_key"):
+        g = g.sort_values("appt_day")
+        older = g[g.age > g.age.iloc[0]]
+        if older.empty:
+            dobs[key] = f"{g.appt_day.iloc[0].year - g.age.iloc[0]:04d}-01-01"
+        else:
+            first = older.iloc[0]
+            day = first.appt_day
+            dobs[key] = f"{day.year - first.age:04d}-{day.month:02d}-{day.day:02d}"
+    return dobs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(load_settings().db_path))
@@ -46,11 +68,12 @@ def main():
 
     conn = sqlite3.connect(db)
     patients = df.sort_values("appt_day").groupby("patient_key").first().reset_index()
+    dobs = infer_dobs(df)
     conn.executemany(
         "INSERT INTO patient_data (pid, fname, lname, DOB, sex, hipaa_voice) "
         "VALUES (?,?,?,?,?, 'YES')",
         [(pids[r.patient_key], "Patient", str(pids[r.patient_key]),
-          f"{r.appt_day.year - r.age:04d}-01-01", "M" if r.sex_m else "F")
+          dobs[r.patient_key], "M" if r.sex_m else "F")
          for r in patients.itertuples()])
     facilities = df.drop_duplicates("facility_id")
     conn.executemany("INSERT INTO facility (id, name) VALUES (?,?)",
