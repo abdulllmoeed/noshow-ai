@@ -1,0 +1,24 @@
+{
+  "rows": {
+    "train": 18000,
+    "validation": 6000,
+    "test": 6000
+  },
+  "validation_auc_by_C": {
+    "0.01": 0.6667,
+    "0.1": 0.6668,
+    "1.0": 0.6668,
+    "10.0": 0.6668
+  },
+  "chosen_C": 10.0,
+  "model_version": "lr-v1-C10.0-seed42-sk1.9.1",
+  "coefficients": {
+    "age": -0.189,
+    "lead_time_days": 0.332,
+    "prior_appointments": -0.157,
+    "prior_no_shows": 0.47,
+    "sms_opt_in": -0.245,
+    "day_of_week": -0.061,
+    "appt_hour": 0.053
+  }
+}
