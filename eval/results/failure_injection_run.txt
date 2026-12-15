@@ -37,7 +37,7 @@
     "band": "FLAGGED",
     "fallback_count": 1,
     "errors": 0,
-    "seconds": 2.16
+    "seconds": 2.18
   },
   "FI-3 malformed input straight to service": {
     "rejected": "E_MISSING",
@@ -76,11 +76,11 @@
 }
 
 --- last log lines ---
-2026-12-15 21:12:21,879 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5408857, "probability": null, "run_id": 4, "source": "RULE"}
-2026-12-15 21:12:24,090 WARNING {"breaker": "closed", "event": "model_failure", "reason": "timeout"}
-2026-12-15 21:12:24,102 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "timeout", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 5, "source": "RULE"}
-2026-12-15 21:12:24,272 WARNING {"event": "invalid_output", "pc_eids": [5355779]}
-2026-12-15 21:12:24,282 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "invalid_output", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5355779, "probability": null, "run_id": 6, "source": "RULE"}
-2026-12-15 21:12:24,456 INFO {"band": "LOW", "event": "score", "fallback_reason": null, "latency_ms": 0.361, "model_version": "mock-1", "needs_review": false, "pc_eid": 5368938, "probability": 0.99, "run_id": 7, "source": "MODEL"}
-2026-12-15 21:12:24,685 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 8, "source": "RULE"}
-2026-12-15 21:12:24,977 INFO {"band": "FLAGGED", "event": "score", "fallback_reason": "rule_only_setting", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 9, "source": "RULE"}
+2026-12-15 21:31:26,115 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5408857, "probability": null, "run_id": 4, "source": "RULE"}
+2026-12-15 21:31:28,357 WARNING {"breaker": "closed", "event": "model_failure", "reason": "timeout"}
+2026-12-15 21:31:28,366 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "timeout", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 5, "source": "RULE"}
+2026-12-15 21:31:28,545 WARNING {"event": "invalid_output", "pc_eids": [5355779]}
+2026-12-15 21:31:28,551 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "invalid_output", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5355779, "probability": null, "run_id": 6, "source": "RULE"}
+2026-12-15 21:31:28,753 INFO {"band": "LOW", "event": "score", "fallback_reason": null, "latency_ms": 0.602, "model_version": "mock-1", "needs_review": false, "pc_eid": 5368938, "probability": 0.99, "run_id": 7, "source": "MODEL"}
+2026-12-15 21:31:29,017 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 8, "source": "RULE"}
+2026-12-15 21:31:29,335 INFO {"band": "FLAGGED", "event": "score", "fallback_reason": "rule_only_setting", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 9, "source": "RULE"}

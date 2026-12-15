@@ -105,7 +105,7 @@
       "status_written": "*",
       "flag_useful": "YES",
       "note": "Patient confirmed, will come at 15:30",
-      "created_at": "2026-12-15T16:11:14"
+      "created_at": "2026-12-15T16:31:23"
     }
   ]
 }
@@ -122,9 +122,9 @@
   "needs_review": 0,
   "reason_codes": "[{\"code\": \"MISSED_BEFORE\", \"text\": \"Missed 2 of last 3\"}, {\"code\": \"BOOKED_EARLY\", \"text\": \"Booked 20 days ago\"}]",
   "is_current": 1,
-  "scored_at": "2026-12-15T16:11:14",
-  "expires_at": "2027-03-15T16:11:14"
+  "scored_at": "2026-12-15T16:31:23",
+  "expires_at": "2027-03-15T16:31:23"
 }
 
 === Log lines for this appointment ===
-2026-12-15 21:11:14,851 INFO {"band": "HIGH", "event": "score", "fallback_reason": null, "latency_ms": 8.274, "model_version": "gb-2026-12", "needs_review": false, "pc_eid": 9000001, "probability": 0.593162921561997, "run_id": 2, "source": "MODEL"}
+2026-12-15 21:31:23,111 INFO {"band": "HIGH", "event": "score", "fallback_reason": null, "latency_ms": 10.705, "model_version": "gb-2026-12", "needs_review": false, "pc_eid": 9000001, "probability": 0.593162921561997, "run_id": 2, "source": "MODEL"}
