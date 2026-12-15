@@ -123,8 +123,10 @@ class OpenEMRReader:
             "JOIN openemr_postcalendar_events e ON e.pc_eid = s.pc_eid "
             "JOIN patient_data p ON p.pid = e.pc_pid "
             "WHERE s.is_current = 1 AND e.pc_eventDate BETWEEN ? AND ? "
+            # D-07: a score can outlive a cancellation made after scoring
+            f"AND e.pc_apptstatus NOT IN ({','.join('?' * len(CANCELLED))}) "
             "ORDER BY e.pc_eventDate, s.score_id",
-            (first_day, last_day),
+            (first_day, last_day, *CANCELLED),
         )
 
 
