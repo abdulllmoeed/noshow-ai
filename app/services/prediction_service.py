@@ -30,88 +30,88 @@ class PredictionService:
         self._count_lock = threading.Lock()
 
     def predict(self, raw: dict, overbooks_in_slot: int = 0) -> dict:
+        """Validate -> AI (or checklist) -> business rules -> store -> log."""
         request_id = uuid.uuid4().hex[:12]
         start = time.perf_counter()
         try:
             clean = validate_request(raw)
         except ValidationError as exc:
-            log_event(
-                self.logger, logging.WARNING, event="rejected_input",
-                request_id=request_id, errors=exc.errors,
-            )
+            log_event(self.logger, logging.WARNING, event="rejected_input",
+                      request_id=request_id, errors=exc.errors)
             return {"ok": False, "request_id": request_id, "errors": exc.errors}
 
-        features = features_for_model(clean)
-        source, reason, status = "ai", "", "applied"
-        result = None
-        if not self.settings.ai_enabled or self.predictor is None:
-            source, reason = "baseline", "ai_disabled"
-        elif clean["prior_appointments"] == 0:
-            source, reason = "baseline", "no_history"
-        else:
-            stripped = removed_fields(clean)
-            if stripped:
-                log_event(
-                    self.logger, logging.INFO, event="sensitive_fields_removed",
-                    request_id=request_id, fields=stripped,
-                )
-            with self._count_lock:
-                busy = len(self._stuck) >= self._max_stuck
-            if busy:
-                # D-02: the model is hanging; don't queue more work behind it
-                source, reason = "baseline", "ai_busy"
-            else:
-                future = self._pool.submit(self.predictor.predict, features)
-                try:
-                    result = future.result(timeout=self.settings.ai_timeout_seconds)
-                except FutureTimeout:
-                    if not future.cancel():  # already running: remember it
-                        with self._count_lock:
-                            self._stuck.add(future)
-                        future.add_done_callback(self._release)
-                    source, reason = "baseline", "timeout"
-                except AIComponentError as exc:
-                    source, reason = "baseline", f"ai_error: {exc}"
-            if result is not None and source == "ai":
-                problems = validate_output(result)
-                if problems:
-                    source, reason = "baseline", "invalid_output: " + "; ".join(problems)
-                    status = "pending_review"
-                    result = None
-
-        if source == "ai":
-            probability = result.no_show_probability
-            prediction = result.prediction
-            confidence = result.confidence
-            version = result.model_version
-            if confidence < self.settings.confidence_threshold:
-                status, reason = "pending_review", "low_confidence"
-        else:
-            base = baseline_predict(features)
-            probability = base["no_show_probability"]
-            prediction = base["prediction"]
-            confidence = None
-            version = base["model_version"]
-
-        rules = apply_rules(probability, clean["sms_opt_in"], overbooks_in_slot)
-        record = {
-            "request_id": request_id,
-            "appointment_id": clean["appointment_id"],
-            "source": source,
-            "prediction": prediction,
-            "probability": round(probability, 4),
-            "confidence": None if confidence is None else round(confidence, 4),
-            "model_version": version,
-            "status": status,
-            "reason": reason,
-            **rules,
-        }
+        decision = self._decide(clean, request_id)
+        rules = apply_rules(decision["probability"], clean["sms_opt_in"], overbooks_in_slot)
+        record = {"request_id": request_id, "appointment_id": clean["appointment_id"],
+                  **decision, **rules}
         record["prediction_id"] = self.repo.save_prediction(record)
         record["latency_ms"] = round((time.perf_counter() - start) * 1000, 2)
-        level = logging.INFO if source == "ai" else logging.WARNING
+        level = logging.INFO if record["source"] == "ai" else logging.WARNING
         log_event(self.logger, level, event="prediction", **record)
         record["ok"] = True
         return record
+
+    def _decide(self, clean: dict, request_id: str) -> dict:
+        """Return the AI decision, or the checklist decision with a reason."""
+        features = features_for_model(clean)
+        if not self.settings.ai_enabled or self.predictor is None:
+            return self._baseline(features, "ai_disabled")
+        if clean["prior_appointments"] == 0:
+            return self._baseline(features, "no_history")
+
+        stripped = removed_fields(clean)
+        if stripped:
+            log_event(self.logger, logging.INFO, event="sensitive_fields_removed",
+                      request_id=request_id, fields=stripped)
+        result, failure = self._call_ai(features)
+        if failure:
+            return self._baseline(features, failure)
+
+        problems = validate_output(result)
+        if problems:
+            return self._baseline(features, "invalid_output: " + "; ".join(problems),
+                                  status="pending_review")
+        low = result.confidence < self.settings.confidence_threshold
+        return {
+            "source": "ai",
+            "prediction": result.prediction,
+            "probability": round(result.no_show_probability, 4),
+            "confidence": round(result.confidence, 4),
+            "model_version": result.model_version,
+            "status": "pending_review" if low else "applied",
+            "reason": "low_confidence" if low else "",
+        }
+
+    def _call_ai(self, features: dict):
+        """Run the model with a time limit. Returns (result, failure_reason)."""
+        with self._count_lock:
+            if len(self._stuck) >= self._max_stuck:
+                # D-02: the model is hanging; don't queue more work behind it
+                return None, "ai_busy"
+        future = self._pool.submit(self.predictor.predict, features)
+        try:
+            return future.result(timeout=self.settings.ai_timeout_seconds), None
+        except FutureTimeout:
+            if not future.cancel():  # already running: remember it
+                with self._count_lock:
+                    self._stuck.add(future)
+                future.add_done_callback(self._release)
+            return None, "timeout"
+        except AIComponentError as exc:
+            return None, f"ai_error: {exc}"
+
+    @staticmethod
+    def _baseline(features: dict, reason: str, status: str = "applied") -> dict:
+        base = baseline_predict(features)
+        return {
+            "source": "baseline",
+            "prediction": base["prediction"],
+            "probability": round(base["no_show_probability"], 4),
+            "confidence": None,
+            "model_version": base["model_version"],
+            "status": status,
+            "reason": reason,
+        }
 
     def _release(self, future):
         with self._count_lock:
