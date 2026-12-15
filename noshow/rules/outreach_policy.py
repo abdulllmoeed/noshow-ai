@@ -27,7 +27,12 @@ AGE_BANDS = (("0-17", 0, 17), ("18-39", 18, 39), ("40-64", 40, 64), ("65+", 65, 
 
 
 def age_band(age: int) -> str:
-    return next(name for name, low, high in AGE_BANDS if low <= age <= high)
+    # plain comparisons: this runs for every appointment of the day on each save
+    if age <= 17:
+        return "0-17"
+    if age <= 39:
+        return "18-39"
+    return "40-64" if age <= 64 else "65+"
 
 
 def valid_probability(value) -> bool:
