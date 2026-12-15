@@ -34,3 +34,14 @@ def test_tc08_workflow_runs_with_ai_flag_off(valid_request, make_service):
     assert result["ok"] and result["source"] == "baseline"
     assert result["reason"] == "ai_disabled"
     assert mock.calls == []
+
+
+def test_baseline_checklist_points():
+    from app.rules.baseline import baseline_predict
+
+    risky = {"prior_no_shows": 3, "lead_time_days": 30, "sms_opt_in": 0, "age": 19}
+    safe = {"prior_no_shows": 0, "lead_time_days": 3, "sms_opt_in": 1, "age": 50}
+    assert baseline_predict(risky)["points"] == 5
+    assert baseline_predict(risky)["prediction"] == "no_show"
+    assert baseline_predict(safe)["points"] == 0
+    assert baseline_predict(safe)["prediction"] == "attend"

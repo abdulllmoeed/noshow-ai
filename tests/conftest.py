@@ -46,13 +46,19 @@ def settings(tmp_path):
 
 @pytest.fixture
 def make_service(settings):
+    made = []
+
     def _make(predictor=None, **overrides):
         s = replace(settings, **overrides)
         if predictor is None:
             predictor = MockNoShowPredictor()
-        return PredictionService(s, predictor, Repository(s.db_path), get_ai_logger(s.log_path))
+        repo = Repository(s.db_path)
+        made.append(repo)
+        return PredictionService(s, predictor, repo, get_ai_logger(s.log_path))
 
-    return _make
+    yield _make
+    for repo in made:
+        repo.close()
 
 
 def read_log(service):

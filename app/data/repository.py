@@ -167,5 +167,8 @@ class Repository:
         )
         self.conn.commit()
 
+    def close(self):
+        self.conn.close()
+
     def audit_entries(self):
         return [dict(r) for r in self.conn.execute("SELECT * FROM audit_log")]
