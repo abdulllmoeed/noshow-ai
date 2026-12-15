@@ -1,3 +1,5 @@
+b0286de | Abdul Moeed | 2026-12-15 21:30 | On save, compute reason codes only for the re-scored appointment
+37f1531 | Abdul Moeed | 2026-12-15 21:29 | Save final test run, coverage and git log
 93bbc98 | Abdul Moeed | 2026-12-15 21:28 | Merge initial GitHub commit
 bf195e6 | Abdul Moeed | 2026-12-15 21:17 | README, pinned requirements, .env.example
 597c078 | Abdul Moeed | 2026-12-15 21:17 | Import analysis

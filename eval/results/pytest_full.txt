@@ -61,7 +61,7 @@ tests/test_i_evaluation.py::test_ai02_gate_blocks_unfair_or_weak_model PASSED [1
 =================================== FAILURES ===================================
 ___________________ test_tc31_on_save_latency_realistic_day ____________________
 
-tmp_path = PosixPath('/tmp/pytest-of-root/pytest-52/test_tc31_on_save_latency_real0')
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-58/test_tc31_on_save_latency_real0')
 
     @needs_model
     @pytest.mark.skipif(not SIM_DB.exists(), reason="run python -m scripts.load_openemr_sim")
@@ -104,7 +104,7 @@ tmp_path = PosixPath('/tmp/pytest-of-root/pytest-52/test_tc31_on_save_latency_re
         reader.close()
         store.close()
 >       assert p95 <= 200
-E       assert 235.62349974999674 <= 200
+E       assert 221.9539476500202 <= 200
 
 tests/test_g_nonfunctional.py:59: AssertionError
 ================================ tests coverage ================================
@@ -143,4 +143,4 @@ training/train.py                        43     43     0%
 TOTAL                                  1007    111    89%
 =========================== short test summary info ============================
 FAILED tests/test_g_nonfunctional.py::test_tc31_on_save_latency_realistic_day
-======================== 1 failed, 55 passed in 26.34s =========================
+======================== 1 failed, 55 passed in 21.55s =========================
