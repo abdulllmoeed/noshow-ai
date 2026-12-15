@@ -39,6 +39,7 @@ class ScoringService:
                                                  settings.breaker_cooldown_seconds)
         self._pool = ThreadPoolExecutor(max_workers=4)
         self.last_latency_ms = 0.0
+        self._cache = {}  # pc_eid -> FeatureVector (history only uses earlier days)
         if predictor is None:
             self.breaker.force_open("model could not be loaded")
 
@@ -96,23 +97,54 @@ class ScoringService:
                                 rank_rule=RulePredictor.rank_key)
         for day in days:
             ids = self.reader.active_appointment_ids(day, day)
-            vectors, appts = [], {}
-            for pc_eid in ids:
+            consent = self.reader.day_consent(day)
+            vectors = self._vectors(ids, run, result, rebuild=only)
+            current = {}
+            if only is None:
+                to_score, kept = vectors, []
+            else:
+                # D-06: on save, score ONLY the saved appointment; the rest of the
+                # day keeps its stored score and is just re-ranked.
+                stored, current = self._stored_scores(
+                    [v.pc_eid for v in vectors if v.pc_eid != only])
+                to_score = [v for v in vectors if v.pc_eid == only or v.pc_eid not in stored]
+                kept = [(v, stored[v.pc_eid]) for v in vectors if v.pc_eid in stored]
+            scores, reason = self._predict(to_score, live)
+            pairs = list(zip(to_score, scores)) + kept
+            items = [self._item(v, sc, consent[v.pc_eid]) for v, sc in pairs]
+            decisions = policy.decide_day(items, reason_codes)
+            fresh = {v.pc_eid for v in to_score}
+            self._store_day(decisions, run, reason, fresh, current, result, live)
+        return result
+
+    def _vectors(self, ids, run, result, rebuild=None):
+        vectors = []
+        for pc_eid in ids:
+            vector = None if pc_eid == rebuild else self._cache.get(pc_eid)
+            if vector is None:
                 try:
-                    vectors.append(self.features.build(pc_eid))
-                    appts[pc_eid] = self.reader.appointment_with_patient(pc_eid)
+                    vector = self.features.build(pc_eid)
                 except FeatureError as exc:
                     result["errors"].append({"pc_eid": pc_eid, "code": exc.code})
                     log_event(self.logger, logging.WARNING, event="feature_error",
                               run_id=run["run_id"], pc_eid=pc_eid, code=exc.code)
-            scores, reason = self._predict(vectors, live)
-            items = [self._item(v, s, appts[v.pc_eid]) for v, s in zip(vectors, scores)]
-            decisions = policy.decide_day(items, reason_codes)
-            self._store_day(decisions, run, reason, only, result, live)
-        return result
+                    continue
+                self._cache[pc_eid] = vector
+            vectors.append(vector)
+        return vectors
 
-    def _item(self, vector, score, appt):
-        if appt["hipaa_voice"] != "YES":
+    def _stored_scores(self, pc_eids):
+        labels = {m["model_version_id"]: m["version_label"] for m in self.store.model_versions()}
+        out, rows = {}, {}
+        for row in self.store.current_scores(pc_eids):
+            source = row["source"]
+            rows[row["pc_eid"]] = row
+            out[row["pc_eid"]] = RiskScore(row["probability"], source == "RULE", source,
+                                           labels.get(row["model_version_id"], "rule-v1"))
+        return out, rows
+
+    def _item(self, vector, score, hipaa_voice):
+        if hipaa_voice != "YES":
             return Item(vector, score, False, "EXCLUDED_NO_VOICE_CONSENT")
         return Item(vector, score, True)
 
@@ -162,14 +194,14 @@ class ScoringService:
     def _rule_scores(self, vectors):
         return [self.rule.predict(v) for v in vectors]
 
-    def _store_day(self, decisions, run, reason, only, result, live):
+    def _store_day(self, decisions, run, reason, fresh, current, result, live):
+        moved = []
         for d in decisions:
-            if only is not None and d.pc_eid != only:
-                current = self.store.current_scores([d.pc_eid])
-                if current:  # neighbours on the same day: just update their place
-                    self.store.update_bands([(d.risk_band, int(d.needs_review),
-                                              current[0]["score_id"])])
-                    continue
+            if d.pc_eid not in fresh:  # kept score: only its place on the list changes
+                row = current[d.pc_eid]
+                if (row["risk_band"], row["needs_review"]) != (d.risk_band, int(d.needs_review)):
+                    moved.append((d.risk_band, int(d.needs_review), row["score_id"]))
+                continue
             version_id = self.store.model_version_id(d.model_version)
             score_id = self.store.save_score(d.pc_eid, version_id, run["run_id"],
                                              vars(d), live.retention_days)
@@ -183,6 +215,8 @@ class ScoringService:
                       needs_review=d.needs_review, model_version=d.model_version,
                       fallback_reason=reason or None,
                       latency_ms=round(self.last_latency_ms, 3) if d.source == "MODEL" else None)
+        if moved:
+            self.store.update_bands(moved)
 
     def _not_enough_history(self):
         return self.reader.finished_appointment_count() < self.live.min_history

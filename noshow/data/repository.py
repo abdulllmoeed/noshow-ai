@@ -83,6 +83,12 @@ class OpenEMRReader:
         )
         return [r["pc_eid"] for r in rows]
 
+    def day_consent(self, day):
+        """{pc_eid: hipaa_voice} for one day in a single query."""
+        return {r["pc_eid"]: r["hipaa_voice"] for r in self._all(
+            "SELECT e.pc_eid, p.hipaa_voice FROM openemr_postcalendar_events e "
+            "JOIN patient_data p ON p.pid = e.pc_pid WHERE e.pc_eventDate = ?", (day,))}
+
     def finished_appointment_count(self):
         marks = ",".join("?" * len(FINAL_STATUSES))
         return self._all(
