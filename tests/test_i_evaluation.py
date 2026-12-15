@@ -1,29 +1,46 @@
-"""Group I - evaluation harness."""
+"""Group I - evaluation harness and deployment gate."""
 
 import json
 import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import numpy as np
+import pandas as pd
+import pytest
 
+from training.gate import evaluate_gate
+from tests.conftest import ROOT
 
-def _run(out):
-    subprocess.run(
-        [sys.executable, "eval/evaluate.py", "--seed", "42", "--rows", "6000", "--out", str(out)],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-    )
-    return json.loads(Path(out).read_text())
+RAW = ROOT / "data/raw/noshowappointments-kagglev2-may-2016.csv"
 
 
-def test_tc38_and_tc39_same_test_set_and_reproducible(tmp_path):
-    first = _run(tmp_path / "a" / "e.json")
-    second = _run(tmp_path / "b" / "e.json")
-    overall = first["main"]["overall"]
-    for method in ("baseline", "ai_tuned"):
-        assert {"f1", "recall", "roc_auc"} <= set(overall[method])
-    # TC-39: identical metrics with the same seed and versions
-    assert first["main"]["overall"] == second["main"]["overall"]
-    assert first["main"]["by_group"] == second["main"]["by_group"]
+@pytest.mark.skipif(not RAW.exists(), reason="python -m scripts.get_data first")
+def test_tc38_tc39_same_cases_and_reproducible(tmp_path):
+    outs = []
+    for name in ("a", "b"):
+        out = tmp_path / f"{name}.json"
+        subprocess.run([sys.executable, "-m", "eval.evaluate", "--quick", "--out", str(out)],
+                       cwd=ROOT, check=True, capture_output=True)
+        outs.append(json.loads(out.read_text()))
+    a, b = outs
+    methods = a["a1_split"]["methods"]
+    assert {"rule_v1_uncapped", "rule_v1_budget", "logistic_regression", "gb_quota"} <= set(methods)
+    assert len({m["n"] for m in methods.values()}) == 1  # all on the same cases
+    assert a["a1_split"] == b["a1_split"]
+
+
+def test_ai02_gate_blocks_unfair_or_weak_model():
+    rng = np.random.default_rng(0)
+    n = 2000
+    test = pd.DataFrame({"appointment_id": range(n), "appt_day": ["2016-06-01"] * n,
+                         "age": rng.integers(0, 90, n), "lead_days": rng.integers(0, 40, n),
+                         "prior_appts": 3, "prior_noshows": 0})
+    test["no_show"] = (rng.random(n) < 0.2).astype(int)
+    # a model that only ever scores the young highly -> 65+ almost never listed
+    unfair = np.where(test.age < 40, 0.5, 0.01) + test.no_show * 0.2 * (test.age < 40)
+    gate = evaluate_gate(test, unfair.to_numpy(), quota=False)
+    assert gate["gate_status"] == "FAILED" and not gate["checks"]["min_group_ratio>=0.5"]
+    # a degraded model (AUC much lower than production) is blocked too
+    noise = rng.random(n)
+    weak = evaluate_gate(test, noise, quota=True, production_auc=0.73)
+    assert not weak["checks"]["auc_drop<=0.03"] and weak["gate_status"] == "FAILED"

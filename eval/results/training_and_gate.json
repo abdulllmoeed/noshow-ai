@@ -1,0 +1,40 @@
+{
+  "train_rows": 71369,
+  "gate_rows": 39152,
+  "features": [
+    "lead_days",
+    "age",
+    "booking_hour",
+    "weekday",
+    "facility_id",
+    "prior_appts",
+    "prior_noshows"
+  ],
+  "params": {
+    "max_iter": 300,
+    "learning_rate": 0.06,
+    "max_leaf_nodes": 31,
+    "random_state": 42
+  },
+  "sklearn": "1.9.1",
+  "gate": {
+    "roc_auc": 0.7271,
+    "recall_at_budget": 0.348,
+    "calibration_gap": 0.1387,
+    "group_recall_ratio": {
+      "0-17": 1.013,
+      "18-39": 0.988,
+      "40-64": 1.029,
+      "65+": 0.926
+    },
+    "min_group_recall_ratio": 0.926,
+    "checks": {
+      "roc_auc>=0.70": true,
+      "recall_at_budget>=0.30": true,
+      "calibration_gap<=0.05": false,
+      "auc_drop<=0.03": true,
+      "min_group_ratio>=0.5": true
+    },
+    "gate_status": "FAILED"
+  }
+}

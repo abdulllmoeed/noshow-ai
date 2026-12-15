@@ -1,8 +1,0 @@
-tests/test_f_ai_behaviour.py:49:80: E501 line too long (86 > 79 characters)
-tests/test_g_nonfunctional.py:60:80: E501 line too long (88 > 79 characters)
-tests/test_g_nonfunctional.py:73:80: E501 line too long (86 > 79 characters)
-tests/test_h_ui.py:13:80: E501 line too long (81 > 79 characters)
-tests/test_h_ui.py:16:80: E501 line too long (81 > 79 characters)
-tests/test_h_ui.py:38:80: E501 line too long (92 > 79 characters)
-86    E501 line too long (80 > 79 characters)
-86

@@ -1,0 +1,23 @@
+[
+  {
+    "version_label": "rule-v1",
+    "algorithm": "rule",
+    "lifecycle_status": "ACTIVE",
+    "gate_status": "PASSED",
+    "artifact_uri": null,
+    "artifact_sha256": null
+  },
+  {
+    "version_label": "gb-2026-12",
+    "algorithm": "HistGradientBoostingClassifier",
+    "artifact_uri": "models/gb-2026-12.joblib",
+    "artifact_sha256": "31d85c5d13e76edcd8b6ba866a2b5d56ec44fa1749bedb9a2833068e8d64a312",
+    "trained_from": "2016-04-29",
+    "trained_to": "2016-05-24",
+    "roc_auc": 0.7271,
+    "recall_at_budget": 0.348,
+    "min_group_recall_ratio": 0.926,
+    "gate_status": "FAILED",
+    "lifecycle_status": "PILOT"
+  }
+]

@@ -1,0 +1,6 @@
+FAILED tests/test_c_adapter.py::test_tc12_clear_result_listed_without_review
+FAILED tests/test_d_integration.py::test_tc16_score_stored_with_metadata - As...
+FAILED tests/test_d_integration.py::test_feature_parity_training_vs_serving
+FAILED tests/test_f_ai_behaviour.py::test_tc29_exactly_at_review_margin - ass...
+FAILED tests/test_g_nonfunctional.py::test_tc31_on_save_latency_realistic_day
+5 failed, 48 passed, 1 warning in 17.26s

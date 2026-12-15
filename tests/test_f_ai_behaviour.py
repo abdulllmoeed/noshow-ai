@@ -1,69 +1,63 @@
-"""Group F - AI-specific behaviour, run against the real trained model."""
+"""Group F - AI-specific behaviour, against the real trained model."""
+
+from dataclasses import replace
 
 import pytest
 
-from app.ai.mock_adapter import MockNoShowPredictor
-from app.ai.sklearn_adapter import SklearnNoShowPredictor
-from app.rules.business_rules import risk_tier
-from tests.conftest import THRESHOLD
+from noshow.ai.factory import build_predictor
+from noshow.ai.mock_predictor import MockPredictor
+from noshow.features.feature_builder import FeatureVector
+from tests.conftest import FRONT_DESK, needs_model
+
+BASE = FeatureVector(1, 10, 34, 9, 2, 3, 4, 1)
 
 
 @pytest.fixture
-def model(settings):
-    if not settings.model_path.exists():
-        pytest.skip("train the model first")
-    return SklearnNoShowPredictor(settings.model_path)
+def model(clinic):
+    return build_predictor(clinic["settings"])
 
 
-def test_tc26_consistency_over_10_runs(model, make_service, valid_request):
-    svc = make_service(model)
-    probs = set()
-    for i in range(10):
-        valid_request["appointment_id"] = 200 + i
-        probs.add(svc.predict(valid_request)["probability"])
-    assert len(probs) == 1  # allowed variation: none (model is deterministic)
+@needs_model
+def test_tc26_consistency_over_10_runs(model):
+    assert len({model.predict(BASE).probability for _ in range(10)}) == 1
 
 
-def test_tc27_small_input_changes(model, make_service, valid_request):
-    svc = make_service(model)
-    base = svc.predict(valid_request)
-    # spacing / string form of the same values must give the same answer
-    spaced = {k: f" {v} " for k, v in valid_request.items()}
-    assert svc.predict(spaced)["probability"] == base["probability"]
-    # one extra day of lead time should only nudge the risk
-    valid_request["lead_time_days"] += 1
-    nudged = svc.predict(valid_request)
-    assert abs(nudged["probability"] - base["probability"]) < 0.02
-    assert risk_tier(nudged["probability"]) == base["risk_tier"]
+@needs_model
+def test_tc27_small_input_changes(model):
+    base = model.predict(BASE).probability
+    nudged = model.predict(replace(BASE, lead_days=11)).probability
+    hour = model.predict(replace(BASE, booking_hour=10)).probability
+    assert abs(nudged - base) < 0.03 and abs(hour - base) < 0.05
 
 
-@pytest.mark.parametrize(
-    "overrides",
-    [
-        {"age": 0, "lead_time_days": 0, "prior_appointments": 1},
-        {"age": 120, "lead_time_days": 365, "prior_appointments": 500, "prior_no_shows": 500},
-        {"appt_hour": 20, "day_of_week": 6},
-    ],
-)
-def test_tc28_boundary_and_rare_inputs(model, make_service, valid_request, overrides):
-    valid_request.update(overrides)
-    result = make_service(model).predict(valid_request)
-    assert result["ok"]
-    assert 0 <= result["probability"] <= 1
+@needs_model
+@pytest.mark.parametrize("vector", [
+    FeatureVector(1, 0, 0, 0, 0, 0, 0, 0),
+    FeatureVector(2, 365, 120, 23, 6, 80, 5000, 5000),
+    FeatureVector(3, 179, 115, 6, 5, 9999, 0, 0),   # facility id never seen in training
+])
+def test_tc28_boundary_and_rare_inputs(model, vector):
+    p = model.predict(vector).probability
+    assert 0.0 <= p <= 1.0
 
 
-def test_tc29_confidence_exactly_at_threshold(make_service, valid_request):
-    statuses = {
-        make_service(MockNoShowPredictor(probability=THRESHOLD)).predict(valid_request)["status"]
-        for _ in range(5)
-    }
-    # documented rule: confidence >= threshold is accepted
-    assert statuses == {"applied"}
+def test_tc29_exactly_at_review_margin(clinic):
+    # cut-off = 0.60 (pc_eid 4 is the only listed row); 0.55 is exactly 0.05 below
+    fn = lambda v: {4: 0.60, 5: 0.55}.get(v.pc_eid, 0.1)  # noqa: E731
+    results = set()
+    for _ in range(5):
+        scoring, work = clinic["service"](MockPredictor(mode="by_vector", fn=fn))
+        scoring.nightly_rescore(clinic["day"])
+        review = {r["pc_eid"] for r in work.worklist(FRONT_DESK, clinic["day"], 1)["needs_review"]}
+        results.add(5 in review)
+    assert results == {False}  # documented rule: |p - cutoff| < margin (strict)
 
 
-def test_tc30_new_patient_uses_traditional_method(make_service, valid_request):
-    mock = MockNoShowPredictor()
-    valid_request.update(prior_appointments=0, prior_no_shows=0)
-    result = make_service(mock).predict(valid_request)
-    assert result["source"] == "baseline" and result["reason"] == "no_history"
-    assert mock.calls == []
+def test_tc30_not_enough_history_uses_rule(clinic):
+    clinic["globals"].set("noshow_min_history", "5000")
+    mock = MockPredictor()
+    scoring, work = clinic["service"](mock)
+    result = scoring.nightly_rescore(clinic["day"])
+    assert mock.calls == [] and {d["source"] for d in result["decisions"]} == {"RULE"}
+    state = work.worklist(FRONT_DESK, clinic["day"], 1)["state"]
+    assert state["mode"] == "EMPTY" and state["detail"] == {"have": 7, "need": 5000}

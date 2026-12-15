@@ -1,0 +1,4 @@
+>       assert row["risk_band"] == "HIGH" and not row["needs_review"]
+E       AssertionError: assert ('HIGH' == 'HIGH'
+E         
+E           HIGH and not 1)

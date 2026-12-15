@@ -1,6 +1,0 @@
-E         + baseline
-
-tests/test_g_nonfunctional.py:97: AssertionError
-=========================== short test summary info ============================
-FAILED tests/test_g_nonfunctional.py::test_tc32b_fallback_under_load_recovers
-1 failed in 1.92s

@@ -1,8 +1,0 @@
-            ),
-        )
-E       sqlite3.InterfaceError: bad parameter or other API misuse
-
-app/data/repository.py:96: InterfaceError
-=========================== short test summary info ============================
-FAILED tests/test_g_nonfunctional.py::test_tc32_concurrent_requests - sqlite3...
-1 failed in 1.25s

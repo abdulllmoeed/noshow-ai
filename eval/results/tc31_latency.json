@@ -1,1 +1,1 @@
-{"n": 200, "median_ms": 2.49, "p95_ms": 3.97, "max_ms": 8.63}
+{"appointments_that_day": 4514, "n": 40, "median_ms": 302.4, "p95_ms": 398.3, "max_ms": 400.9}
