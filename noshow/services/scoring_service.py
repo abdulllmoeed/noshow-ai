@@ -152,38 +152,54 @@ class ScoringService:
         """Return (scores, fallback_reason). Never raises."""
         if not vectors:
             return [], ""
-        if self._not_enough_history():
-            return self._rule_scores(vectors), "not_enough_history"
-        if live.predictor == "rule":
-            return self._rule_scores(vectors), "rule_only_setting"
-        if not self.breaker.allow():
-            return self._rule_scores(vectors), "circuit_open"
+        skip = self._reason_to_skip_model(live)
+        if skip:
+            return self._rule_scores(vectors), skip
+        scores, failure = self._call_model(vectors)
+        if failure:
+            return self._fail(vectors, failure)
+        return self._replace_invalid(vectors, scores)
 
+    def _reason_to_skip_model(self, live):
+        """Deterministic reasons not to call the model at all (or None)."""
+        if self._not_enough_history():
+            return "not_enough_history"
+        if live.predictor == "rule":
+            return "rule_only_setting"
+        if not self.breaker.allow():
+            return "circuit_open"
+        return None
+
+    def _call_model(self, vectors):
+        """Run the model under the time limit. Returns (scores, failure_reason)."""
         start = time.perf_counter()
         future = self._pool.submit(self.predictor.predict_many, vectors)
         try:
             scores = future.result(timeout=self.settings.timeout_seconds)
         except FutureTimeout:
             future.cancel()
-            return self._fail(vectors, "timeout")
+            return None, "timeout"
         except AIComponentError as exc:
-            return self._fail(vectors, f"ai_error: {exc}")
+            return None, f"ai_error: {exc}"
         except Exception as exc:  # an adapter we did not write may raise anything
-            return self._fail(vectors, f"ai_error: {type(exc).__name__}")
+            return None, f"ai_error: {type(exc).__name__}"
         self.last_latency_ms = (time.perf_counter() - start) * 1000 / len(vectors)
+        return scores, None
 
+    def _replace_invalid(self, vectors, scores):
+        """Output validation: any unusable score is replaced by rule-v1 for that row."""
         bad = [i for i, s in enumerate(scores)
                if not isinstance(s, RiskScore) or not valid_probability(s.probability)]
-        if bad:
-            fixed = list(scores)
-            for i in bad:
-                fixed[i] = self.rule.predict(vectors[i])
-            self.breaker.failure("invalid_output")
-            log_event(self.logger, logging.WARNING, event="invalid_output",
-                      pc_eids=[vectors[i].pc_eid for i in bad])
-            return fixed, "invalid_output"
-        self.breaker.success()
-        return scores, ""
+        if not bad:
+            self.breaker.success()
+            return scores, ""
+        fixed = list(scores)
+        for i in bad:
+            fixed[i] = self.rule.predict(vectors[i])
+        self.breaker.failure("invalid_output")
+        log_event(self.logger, logging.WARNING, event="invalid_output",
+                  pc_eids=[vectors[i].pc_eid for i in bad])
+        return fixed, "invalid_output"
 
     def _fail(self, vectors, reason):
         self.breaker.failure(reason)
