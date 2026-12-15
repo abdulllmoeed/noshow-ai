@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 RAW = Path(__file__).resolve().parent.parent / "data/raw/noshowappointments-kagglev2-may-2016.csv"
-EXPECTED_MD5 = "cc55525de6e2b615aeba50095e8aaa95"
+EXPECTED_MD5 = "cc55525de6e2b615aeba50095e8aaa95"  # pragma: allowlist secret (checksum)
 
 DEPLOY_FEATURES = [
     "lead_days",

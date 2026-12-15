@@ -17,7 +17,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from noshow.ai.gb_predictor import sha256_of
 from noshow.features.feature_builder import FEATURE_ORDER
-from training.data_prep import CATEGORICAL, RAW, TRAIN_END, file_md5, load, temporal_split
+from training.data_prep import (CATEGORICAL, EXPECTED_MD5, RAW, TRAIN_END, file_md5, load,
+                                temporal_split)
 from training.gate import evaluate_gate
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,7 +45,7 @@ def main():
     ap.add_argument("--no-quota", action="store_true")
     args = ap.parse_args()
 
-    assert file_md5(RAW) == "cc55525de6e2b615aeba50095e8aaa95", "dataset checksum changed"
+    assert file_md5(RAW) == EXPECTED_MD5, "dataset checksum changed"
     df = load()
     train, test = temporal_split(df)
     model = make_model(FEATURE_ORDER).fit(train[FEATURE_ORDER], train.no_show)

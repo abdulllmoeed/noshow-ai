@@ -42,15 +42,22 @@ def test_tc28_boundary_and_rare_inputs(model, vector):
 
 
 def test_tc29_exactly_at_review_margin(clinic):
-    # cut-off = 0.60 (pc_eid 4 is the only listed row); 0.55 is exactly 0.05 below
-    fn = lambda v: {4: 0.60, 5: 0.55}.get(v.pc_eid, 0.1)  # noqa: E731
+    # one list place; 4 is listed (0.625), 5 is next in line (0.375) -> cut-off 0.5.
+    # Both are exactly 0.125 away; values chosen to be exact in binary floating point.
+    clinic["globals"].set("noshow_review_margin", "0.125")
+    fn = lambda v: {4: 0.625, 5: 0.375}.get(v.pc_eid, 0.1)  # noqa: E731
     results = set()
     for _ in range(5):
         scoring, work = clinic["service"](MockPredictor(mode="by_vector", fn=fn))
         scoring.nightly_rescore(clinic["day"])
         review = {r["pc_eid"] for r in work.worklist(FRONT_DESK, clinic["day"], 1)["needs_review"]}
-        results.add(5 in review)
-    assert results == {False}  # documented rule: |p - cutoff| < margin (strict)
+        results.add(frozenset(review & {4, 5}))
+    assert results == {frozenset()}  # documented rule: |p - cutoff| < margin (strict)
+    clinic["globals"].set("noshow_review_margin", "0.30")  # just inside -> both reviewed
+    scoring, work = clinic["service"](MockPredictor(mode="by_vector", fn=fn))
+    scoring.nightly_rescore(clinic["day"])
+    review = {r["pc_eid"] for r in work.worklist(FRONT_DESK, clinic["day"], 1)["needs_review"]}
+    assert {4, 5} <= review
 
 
 def test_tc30_not_enough_history_uses_rule(clinic):

@@ -36,7 +36,9 @@ def test_tc16_score_stored_with_metadata(clinic):
                 "expires_at", "risk_band", "reason_codes"):
         assert row[key] is not None, key
     run = clinic["store"].runs()[-1]
-    assert run["run_type"] == "ON_SAVE" and run["run_status"] == "OK"
+    # patient 10 on the same day has no DOB, so the run is honestly PARTIAL
+    assert run["run_type"] == "ON_SAVE" and run["run_status"] == "PARTIAL"
+    assert "E_NO_DOB" in run["error_codes"]
 
 
 def test_tc17_logging_complete_and_safe(clinic):
@@ -94,11 +96,11 @@ def test_feature_parity_training_vs_serving():
 
 
 def test_retention_deletes_expired_scores(clinic):
-    from datetime import datetime, timedelta
+    from datetime import datetime, timedelta, timezone
 
     scoring, work = clinic["service"](MockPredictor(probability=0.7))
     ids = [d["score_id"] for d in scoring.nightly_rescore(clinic["day"])["decisions"]]
     work.record_outcome(FRONT_DESK, ids[0], "CONFIRMED")
-    removed = clinic["store"].delete_expired(datetime.utcnow() + timedelta(days=91))
+    removed = clinic["store"].delete_expired(datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=91))
     assert removed == len(ids) - 1  # the one with a human action is kept for audit
     assert Path(clinic["settings"].log_path).exists() and ADMIN

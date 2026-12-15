@@ -12,8 +12,9 @@ Rules (Assignments 1 and 2, plus the fairness quota added in this assignment):
   R-QUOTA   the budget is shared between age bands in proportion to how many
             of the day's appointments each band has (largest remainder).
             Added because the plain top-k list failed gate AI-02 for 65+.
-  R-REVIEW  a model row whose probability is within `review_margin` of its
-            band's cut-off is marked needs_review (Needs review tab).
+  R-REVIEW  a model row whose probability is strictly within `review_margin` of
+            its band's cut-off (midway between the last listed row and the next
+            row in line) is marked needs_review (Needs review tab).
   R-RULE    rule-scored rows (fallback) are ranked by rule-v1 and take list
             places before model rows, because they cannot be compared by
             probability.
@@ -110,12 +111,14 @@ class OutreachPolicy:
                 quota[band] = quota.get(band, 0) + 1
         cutoffs = {}
         for band, group in bands.items():
-            picked = group[: quota.get(band, 0)]
+            n = quota.get(band, 0)
+            picked, rest = group[:n], group[n:]
             chosen.update(i.vector.pc_eid for i in picked)
-            if picked:
-                cutoffs[band] = picked[-1].score.probability
-            elif group:
-                cutoffs[band] = 1.0  # nobody from this band fits the budget today
+            # D-05: the cut-off is the boundary BETWEEN the last listed row and the
+            # next one in line. (It used to be the last listed row's own value,
+            # which put that row in Needs review every single time.)
+            if picked and rest:
+                cutoffs[band] = (picked[-1].score.probability + rest[0].score.probability) / 2
         return cutoffs
 
     def _decision(self, item, chosen, cutoffs, reason_fn):
@@ -130,8 +133,8 @@ class OutreachPolicy:
             band = "FLAGGED" if on_list else "LOW"
             return Decision(v.pc_eid, s.source, None, s.model_version, band, False,
                             on_list, reasons)
-        cutoff = cutoffs.get(age_band(v.age), 1.0)
-        near = abs(s.probability - cutoff) < self.review_margin
+        cutoff = cutoffs.get(age_band(v.age))
+        near = cutoff is not None and abs(s.probability - cutoff) < self.review_margin
         band = "HIGH" if on_list else ("MEDIUM" if near else "LOW")
         return Decision(v.pc_eid, s.source, s.probability, s.model_version, band,
                         near, on_list or near, reasons)
