@@ -1,6 +1,7 @@
 """Orchestrates one no-show prediction from request to stored result."""
 
 import logging
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +24,10 @@ class PredictionService:
         self.repo = repo
         self.logger = logger
         self._pool = ThreadPoolExecutor(max_workers=8)
+        # calls that timed out but are still running inside the pool
+        self._stuck = set()
+        self._max_stuck = 4
+        self._count_lock = threading.Lock()
 
     def predict(self, raw: dict, overbooks_in_slot: int = 0) -> dict:
         request_id = uuid.uuid4().hex[:12]
@@ -50,13 +55,23 @@ class PredictionService:
                     self.logger, logging.INFO, event="sensitive_fields_removed",
                     request_id=request_id, fields=stripped,
                 )
-            future = self._pool.submit(self.predictor.predict, features)
-            try:
-                result = future.result(timeout=self.settings.ai_timeout_seconds)
-            except FutureTimeout:
-                source, reason = "baseline", "timeout"
-            except AIComponentError as exc:
-                source, reason = "baseline", f"ai_error: {exc}"
+            with self._count_lock:
+                busy = len(self._stuck) >= self._max_stuck
+            if busy:
+                # D-02: the model is hanging; don't queue more work behind it
+                source, reason = "baseline", "ai_busy"
+            else:
+                future = self._pool.submit(self.predictor.predict, features)
+                try:
+                    result = future.result(timeout=self.settings.ai_timeout_seconds)
+                except FutureTimeout:
+                    if not future.cancel():  # already running: remember it
+                        with self._count_lock:
+                            self._stuck.add(future)
+                        future.add_done_callback(self._release)
+                    source, reason = "baseline", "timeout"
+                except AIComponentError as exc:
+                    source, reason = "baseline", f"ai_error: {exc}"
             if result is not None and source == "ai":
                 problems = validate_output(result)
                 if problems:
@@ -97,6 +112,10 @@ class PredictionService:
         log_event(self.logger, level, event="prediction", **record)
         record["ok"] = True
         return record
+
+    def _release(self, future):
+        with self._count_lock:
+            self._stuck.discard(future)
 
     def review(self, prediction_id, user_id, role, decision, corrected_tier=None):
         """Human review of a stored prediction (accept / correct / reject)."""
