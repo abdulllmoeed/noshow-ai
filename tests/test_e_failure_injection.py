@@ -62,8 +62,16 @@ def test_tc24_no_personal_data_reaches_the_model(clinic):
     scoring, _ = clinic["service"](mock)
     scoring.nightly_rescore(clinic["day"])
     sent = mock.calls[0].as_dict()
-    assert set(sent) == {"pc_eid", "lead_days", "age", "booking_hour", "weekday",
-                         "facility_id", "prior_appts", "prior_noshows"}
+    assert set(sent) == {
+        "pc_eid",
+        "lead_days",
+        "age",
+        "booking_hour",
+        "weekday",
+        "facility_id",
+        "prior_appts",
+        "prior_noshows",
+    }
 
 
 @needs_model

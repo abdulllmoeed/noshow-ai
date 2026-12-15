@@ -7,8 +7,16 @@ from noshow.features.feature_builder import FeatureBuilder, FeatureError, valida
 from noshow.services.worklist_service import ActionRejected, clean_note
 from tests.conftest import FRONT_DESK
 
-GOOD = {"pc_eid": 1, "lead_days": 10, "age": 34, "booking_hour": 9, "weekday": 2,
-        "facility_id": 3, "prior_appts": 4, "prior_noshows": 1}
+GOOD = {
+    "pc_eid": 1,
+    "lead_days": 10,
+    "age": 34,
+    "booking_hour": 9,
+    "weekday": 2,
+    "facility_id": 3,
+    "prior_appts": 4,
+    "prior_noshows": 1,
+}
 
 
 def test_tc01_valid_appointment_accepted(clinic):
@@ -38,8 +46,10 @@ def test_tc03_wrong_type_rejected(bad):
     assert exc.value.code == "E_TYPE"
 
 
-@pytest.mark.parametrize("field,low,high", [("age", 0, 120), ("lead_days", 0, 365),
-                                            ("booking_hour", 0, 23), ("weekday", 0, 6)])
+@pytest.mark.parametrize(
+    "field,low,high",
+    [("age", 0, 120), ("lead_days", 0, 365), ("booking_hour", 0, 23), ("weekday", 0, 6)],
+)
 def test_tc04_out_of_range_rejected_boundaries_accepted(field, low, high):
     for ok in (low, high):
         assert getattr(validate_vector(dict(GOOD, **{field: ok})), field) == ok

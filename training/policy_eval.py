@@ -16,9 +16,13 @@ _RULE = RulePredictor()
 
 
 def _vector(row):
-    return SimpleNamespace(pc_eid=int(row.appointment_id), age=int(row.age),
-                           lead_days=int(row.lead_days), prior_appts=int(row.prior_appts),
-                           prior_noshows=int(row.prior_noshows))
+    return SimpleNamespace(
+        pc_eid=int(row.appointment_id),
+        age=int(row.age),
+        lead_days=int(row.lead_days),
+        prior_appts=int(row.prior_appts),
+        prior_noshows=int(row.prior_noshows),
+    )
 
 
 def select(df, probs=None, budget_pct=20.0, quota=True, method="model"):

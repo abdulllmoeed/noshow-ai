@@ -35,8 +35,9 @@ class ScoringService:
         self.rule = RulePredictor()
         self.logger = logger
         self.features = FeatureBuilder(reader)
-        self.breaker = breaker or CircuitBreaker(settings.breaker_failures,
-                                                 settings.breaker_cooldown_seconds)
+        self.breaker = breaker or CircuitBreaker(
+            settings.breaker_failures, settings.breaker_cooldown_seconds
+        )
         self._pool = ThreadPoolExecutor(max_workers=4)
         self.last_latency_ms = 0.0
         self._cache = {}  # pc_eid -> FeatureVector (history only uses earlier days)
@@ -76,8 +77,11 @@ class ScoringService:
             return {"mode": "RULE_ONLY", "detail": "set by administrator"}
         if self.breaker.state == "open":
             return {"mode": "FALLBACK", "detail": self.breaker.last_error}
-        return {"mode": "MODEL", "detail": self.predictor.version(),
-                "lifecycle": getattr(self.predictor, "lifecycle", "ACTIVE")}
+        return {
+            "mode": "MODEL",
+            "detail": self.predictor.version(),
+            "lifecycle": getattr(self.predictor, "lifecycle", "ACTIVE"),
+        }
 
     # ------------------------------------------------------------ internals
     def _run(self, run_type):
@@ -86,15 +90,26 @@ class ScoringService:
         return {"run_id": self.store.start_run(run_type, version_id), "type": run_type}
 
     def _finish(self, run, result):
-        self.store.finish_run(run["run_id"], result["scored"], result["fallback"],
-                              len(result["errors"]), [e["code"] for e in result["errors"]])
+        self.store.finish_run(
+            run["run_id"],
+            result["scored"],
+            result["fallback"],
+            len(result["errors"]),
+            [e["code"] for e in result["errors"]],
+        )
 
     def _score_days(self, days, run, only=None):
-        result = {"run_id": run["run_id"], "scored": 0, "fallback": 0, "errors": [],
-                  "decisions": []}
+        result = {
+            "run_id": run["run_id"],
+            "scored": 0,
+            "fallback": 0,
+            "errors": [],
+            "decisions": [],
+        }
         live = self.live
-        policy = OutreachPolicy(live.budget_pct, live.review_margin,
-                                rank_rule=RulePredictor.rank_key)
+        policy = OutreachPolicy(
+            live.budget_pct, live.review_margin, rank_rule=RulePredictor.rank_key
+        )
         for day in days:
             ids = self.reader.active_appointment_ids(day, day)
             consent = self.reader.day_consent(day)
@@ -106,7 +121,8 @@ class ScoringService:
                 # D-06: on save, score ONLY the saved appointment; the rest of the
                 # day keeps its stored score and is just re-ranked.
                 stored, current = self._stored_scores(
-                    [v.pc_eid for v in vectors if v.pc_eid != only])
+                    [v.pc_eid for v in vectors if v.pc_eid != only]
+                )
                 to_score = [v for v in vectors if v.pc_eid == only or v.pc_eid not in stored]
                 kept = [(v, stored[v.pc_eid]) for v in vectors if v.pc_eid in stored]
             scores, reason = self._predict(to_score, live)
@@ -126,8 +142,14 @@ class ScoringService:
                     vector = self.features.build(pc_eid)
                 except FeatureError as exc:
                     result["errors"].append({"pc_eid": pc_eid, "code": exc.code})
-                    log_event(self.logger, logging.WARNING, event="feature_error",
-                              run_id=run["run_id"], pc_eid=pc_eid, code=exc.code)
+                    log_event(
+                        self.logger,
+                        logging.WARNING,
+                        event="feature_error",
+                        run_id=run["run_id"],
+                        pc_eid=pc_eid,
+                        code=exc.code,
+                    )
                     continue
                 self._cache[pc_eid] = vector
             vectors.append(vector)
@@ -139,8 +161,12 @@ class ScoringService:
         for row in self.store.current_scores(pc_eids):
             source = row["source"]
             rows[row["pc_eid"]] = row
-            out[row["pc_eid"]] = RiskScore(row["probability"], source == "RULE", source,
-                                           labels.get(row["model_version_id"], "rule-v1"))
+            out[row["pc_eid"]] = RiskScore(
+                row["probability"],
+                source == "RULE",
+                source,
+                labels.get(row["model_version_id"], "rule-v1"),
+            )
         return out, rows
 
     def _item(self, vector, score, hipaa_voice):
@@ -188,8 +214,11 @@ class ScoringService:
 
     def _replace_invalid(self, vectors, scores):
         """Output validation: any unusable score is replaced by rule-v1 for that row."""
-        bad = [i for i, s in enumerate(scores)
-               if not isinstance(s, RiskScore) or not valid_probability(s.probability)]
+        bad = [
+            i
+            for i, s in enumerate(scores)
+            if not isinstance(s, RiskScore) or not valid_probability(s.probability)
+        ]
         if not bad:
             self.breaker.success()
             return scores, ""
@@ -197,14 +226,23 @@ class ScoringService:
         for i in bad:
             fixed[i] = self.rule.predict(vectors[i])
         self.breaker.failure("invalid_output")
-        log_event(self.logger, logging.WARNING, event="invalid_output",
-                  pc_eids=[vectors[i].pc_eid for i in bad])
+        log_event(
+            self.logger,
+            logging.WARNING,
+            event="invalid_output",
+            pc_eids=[vectors[i].pc_eid for i in bad],
+        )
         return fixed, "invalid_output"
 
     def _fail(self, vectors, reason):
         self.breaker.failure(reason)
-        log_event(self.logger, logging.WARNING, event="model_failure", reason=reason,
-                  breaker=self.breaker.state)
+        log_event(
+            self.logger,
+            logging.WARNING,
+            event="model_failure",
+            reason=reason,
+            breaker=self.breaker.state,
+        )
         return self._rule_scores(vectors), reason
 
     def _rule_scores(self, vectors):
@@ -219,18 +257,27 @@ class ScoringService:
                     moved.append((d.risk_band, int(d.needs_review), row["score_id"]))
                 continue
             version_id = self.store.model_version_id(d.model_version)
-            score_id = self.store.save_score(d.pc_eid, version_id, run["run_id"],
-                                             vars(d), live.retention_days)
+            score_id = self.store.save_score(
+                d.pc_eid, version_id, run["run_id"], vars(d), live.retention_days
+            )
             fallback = d.source == "RULE" and reason not in ("", "rule_only_setting")
             result["scored"] += 1
             result["fallback"] += int(fallback)
             result["decisions"].append({**vars(d), "score_id": score_id})
-            log_event(self.logger, logging.WARNING if fallback else logging.INFO,
-                      event="score", run_id=run["run_id"], pc_eid=d.pc_eid,
-                      source=d.source, probability=d.probability, band=d.risk_band,
-                      needs_review=d.needs_review, model_version=d.model_version,
-                      fallback_reason=reason or None,
-                      latency_ms=round(self.last_latency_ms, 3) if d.source == "MODEL" else None)
+            log_event(
+                self.logger,
+                logging.WARNING if fallback else logging.INFO,
+                event="score",
+                run_id=run["run_id"],
+                pc_eid=d.pc_eid,
+                source=d.source,
+                probability=d.probability,
+                band=d.risk_band,
+                needs_review=d.needs_review,
+                model_version=d.model_version,
+                fallback_reason=reason or None,
+                latency_ms=round(self.last_latency_ms, 3) if d.source == "MODEL" else None,
+            )
         if moved:
             self.store.update_bands(moved)
 
@@ -238,5 +285,4 @@ class ScoringService:
         return self.reader.finished_appointment_count() < self.live.min_history
 
     def _history_progress(self):
-        return {"have": self.reader.finished_appointment_count(),
-                "need": self.live.min_history}
+        return {"have": self.reader.finished_appointment_count(), "need": self.live.min_history}

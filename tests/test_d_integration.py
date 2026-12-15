@@ -17,9 +17,12 @@ def test_tc15_full_operation_through_the_web(clinic):
     scoring, work = clinic["service"](MockPredictor(probability=0.8))
     client = create_app(scoring, work).test_client()
     conn = sqlite3.connect(clinic["db"])  # receptionist books: OpenEMR InsertEvent()
-    conn.execute("INSERT INTO openemr_postcalendar_events (pc_eid, pc_pid, pc_facility, "
-                 "pc_eventDate, pc_startTime, pc_time, pc_apptstatus) "
-                 "VALUES (50, '2', 3, ?, '15:00', '2026-11-25 11:00:00', '-')", (str(clinic["day"]),))
+    conn.execute(
+        "INSERT INTO openemr_postcalendar_events (pc_eid, pc_pid, pc_facility, "
+        "pc_eventDate, pc_startTime, pc_time, pc_apptstatus) "
+        "VALUES (50, '2', 3, ?, '15:00', '2026-11-25 11:00:00', '-')",
+        (str(clinic["day"]),),
+    )
     conn.commit()
     conn.close()
     hook = client.post("/hooks/appointment-saved/50").get_json()
@@ -32,8 +35,16 @@ def test_tc16_score_stored_with_metadata(clinic):
     scoring, _ = clinic["service"](MockPredictor(probability=0.7))
     decision = scoring.score_appointment(3)["decisions"][0]
     row = clinic["store"].get_score(decision["score_id"])
-    for key in ("pc_eid", "probability", "model_version_id", "run_id", "scored_at",
-                "expires_at", "risk_band", "reason_codes"):
+    for key in (
+        "pc_eid",
+        "probability",
+        "model_version_id",
+        "run_id",
+        "scored_at",
+        "expires_at",
+        "risk_band",
+        "reason_codes",
+    ):
         assert row[key] is not None, key
     run = clinic["store"].runs()[-1]
     # patient 10 on the same day has no DOB, so the run is honestly PARTIAL
@@ -103,6 +114,8 @@ def test_retention_deletes_expired_scores(clinic):
     scoring, work = clinic["service"](MockPredictor(probability=0.7))
     ids = [d["score_id"] for d in scoring.nightly_rescore(clinic["day"])["decisions"]]
     work.record_outcome(FRONT_DESK, ids[0], "CONFIRMED")
-    removed = clinic["store"].delete_expired(datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=91))
+    removed = clinic["store"].delete_expired(
+        datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=91)
+    )
     assert removed == len(ids) - 1  # the one with a human action is kept for audit
     assert Path(clinic["settings"].log_path).exists() and ADMIN

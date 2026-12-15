@@ -17,8 +17,15 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from noshow.ai.gb_predictor import sha256_of
 from noshow.features.feature_builder import FEATURE_ORDER
-from training.data_prep import (CATEGORICAL, EXPECTED_MD5, RAW, TRAIN_END, file_md5, load,
-                                temporal_split)
+from training.data_prep import (
+    CATEGORICAL,
+    EXPECTED_MD5,
+    RAW,
+    TRAIN_END,
+    file_md5,
+    load,
+    temporal_split,
+)
 from training.gate import evaluate_gate
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +52,8 @@ def main():
     ap.add_argument("--no-quota", action="store_true")
     args = ap.parse_args()
 
-    assert file_md5(RAW) == EXPECTED_MD5, "dataset checksum changed"
+    if file_md5(RAW) != EXPECTED_MD5:  # not an assert: asserts vanish under python -O
+        raise SystemExit("dataset checksum changed - run python -m scripts.get_data")
     df = load()
     train, test = temporal_split(df)
     model = make_model(FEATURE_ORDER).fit(train[FEATURE_ORDER], train.no_show)
@@ -54,22 +62,47 @@ def main():
 
     out = ROOT / "models" / f"{args.label}.joblib"
     out.parent.mkdir(exist_ok=True)
-    joblib.dump({"model": model, "version": args.label, "features": FEATURE_ORDER,
-                 "sklearn": sklearn.__version__}, out)
+    joblib.dump(
+        {
+            "model": model,
+            "version": args.label,
+            "features": FEATURE_ORDER,
+            "sklearn": sklearn.__version__,
+        },
+        out,
+    )
     registry = [
-        {"version_label": "rule-v1", "algorithm": "rule", "lifecycle_status": "ACTIVE",
-         "gate_status": "PASSED", "artifact_uri": None, "artifact_sha256": None},
-        {"version_label": args.label, "algorithm": "HistGradientBoostingClassifier",
-         "artifact_uri": f"models/{out.name}", "artifact_sha256": sha256_of(out),
-         "trained_from": str(train.appt_day.min().date()), "trained_to": TRAIN_END,
-         "roc_auc": gate["roc_auc"], "recall_at_budget": gate["recall_at_budget"],
-         "min_group_recall_ratio": gate["min_group_recall_ratio"],
-         "gate_status": gate["gate_status"],
-         "lifecycle_status": lifecycle(gate)},
+        {
+            "version_label": "rule-v1",
+            "algorithm": "rule",
+            "lifecycle_status": "ACTIVE",
+            "gate_status": "PASSED",
+            "artifact_uri": None,
+            "artifact_sha256": None,
+        },
+        {
+            "version_label": args.label,
+            "algorithm": "HistGradientBoostingClassifier",
+            "artifact_uri": f"models/{out.name}",
+            "artifact_sha256": sha256_of(out),
+            "trained_from": str(train.appt_day.min().date()),
+            "trained_to": TRAIN_END,
+            "roc_auc": gate["roc_auc"],
+            "recall_at_budget": gate["recall_at_budget"],
+            "min_group_recall_ratio": gate["min_group_recall_ratio"],
+            "gate_status": gate["gate_status"],
+            "lifecycle_status": lifecycle(gate),
+        },
     ]
     (ROOT / "models/registry.json").write_text(json.dumps(registry, indent=2))
-    summary = {"train_rows": len(train), "gate_rows": len(test), "features": FEATURE_ORDER,
-               "params": PARAMS, "sklearn": sklearn.__version__, "gate": gate}
+    summary = {
+        "train_rows": len(train),
+        "gate_rows": len(test),
+        "features": FEATURE_ORDER,
+        "params": PARAMS,
+        "sklearn": sklearn.__version__,
+        "gate": gate,
+    }
     (ROOT / "eval/results").mkdir(parents=True, exist_ok=True)
     (ROOT / "eval/results/training_and_gate.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))

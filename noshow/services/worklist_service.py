@@ -49,8 +49,12 @@ class WorklistService:
     def _require(self, user_id, roles, action):
         user = self.reader.user(user_id)
         allowed = user is not None and user["acl_role"] in roles
-        self.store.audit(user["username"] if user else f"unknown:{user_id}", action,
-                         "allowed" if allowed else "denied", success=allowed)
+        self.store.audit(
+            user["username"] if user else f"unknown:{user_id}",
+            action,
+            "allowed" if allowed else "denied",
+            success=allowed,
+        )
         if not allowed:
             raise AccessDenied(f"user {user_id} may not {action}")
         return user
@@ -101,15 +105,22 @@ class WorklistService:
             raise ActionRejected("choose what happened on the call")
         if appt["pc_apptstatus"] in CLOSED_STATUSES:
             raise ActionRejected(
-                f"appointment status is '{appt['pc_apptstatus']}', outcome not allowed")
+                f"appointment status is '{appt['pc_apptstatus']}', outcome not allowed"
+            )
         if flag_useful not in (None, "YES", "NO", "UNSURE"):
             raise ActionRejected("flag_useful must be YES, NO or UNSURE")
         status = OUTCOME_STATUS[outcome]
         if status is not None:
             self.appointments.update_status(appt["pc_eid"], status)
-        return self.store.save_action(score_id, user["id"], "CALL_OUTCOME", outcome=outcome,
-                                      status_written=status, flag_useful=flag_useful,
-                                      note=clean_note(note))
+        return self.store.save_action(
+            score_id,
+            user["id"],
+            "CALL_OUTCOME",
+            outcome=outcome,
+            status_written=status,
+            flag_useful=flag_useful,
+            note=clean_note(note),
+        )
 
     def dismiss(self, user_id, score_id, reason, note=None):
         user = self._require(user_id, WORKLIST_ROLES, f"dismiss:{score_id}")
@@ -119,8 +130,7 @@ class WorklistService:
         note = clean_note(note)
         if reason == "OTHER" and not note:
             raise ActionRejected("reason OTHER needs a short note")
-        return self.store.save_action(score_id, user["id"], "DISMISS", reason=reason,
-                                      note=note)
+        return self.store.save_action(score_id, user["id"], "DISMISS", reason=reason, note=note)
 
     def _score_and_appt(self, score_id):
         score = self.store.get_score(score_id)

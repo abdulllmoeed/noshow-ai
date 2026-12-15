@@ -56,8 +56,9 @@ def test_tc12_clear_result_listed_without_review(clinic):
 def test_tc13_close_to_cutoff_goes_to_review(clinic):
     data = _near_far(clinic, 0.90)
     # 4 is listed, 5 is next in line: cut-off = 0.895, both within the 0.01 margin
-    scoring, work = clinic["service"](MockPredictor(
-        mode="by_vector", fn=lambda v: {4: 0.90, 5: 0.89}.get(v.pc_eid, 0.1)))
+    scoring, work = clinic["service"](
+        MockPredictor(mode="by_vector", fn=lambda v: {4: 0.90, 5: 0.89}.get(v.pc_eid, 0.1))
+    )
     scoring.nightly_rescore(clinic["day"])
     review = {r["pc_eid"] for r in work.worklist(2, clinic["day"], 1)["needs_review"]}
     assert 5 in review and data["call_list"]
@@ -66,6 +67,7 @@ def test_tc13_close_to_cutoff_goes_to_review(clinic):
 def test_tc14_timeout_triggers_fallback(clinic):
     scoring, _ = clinic["service"](MockPredictor(delay=1.5), timeout_seconds=0.2)
     import time
+
     start = time.perf_counter()
     result = scoring.score_appointment(2)
     assert time.perf_counter() - start < 1.0

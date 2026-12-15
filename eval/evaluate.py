@@ -30,8 +30,15 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from noshow.features.feature_builder import FEATURE_ORDER, FeatureVector
-from training.data_prep import (FULL_FEATURES, TEST_START, TRAIN_END, age_band, file_md5,
-                                load, temporal_split)
+from training.data_prep import (
+    FULL_FEATURES,
+    TEST_START,
+    TRAIN_END,
+    age_band,
+    file_md5,
+    load,
+    temporal_split,
+)
 from training.gate import calibration_gap
 from training.policy_eval import select
 from training.train import make_model
@@ -39,29 +46,42 @@ from training.train import make_model
 ROOT = Path(__file__).resolve().parent.parent
 BUDGET = 20.0
 SEED = 42
-FOLDS = [("2016-05-09", "2016-05-15"), ("2016-05-16", "2016-05-22"),
-         ("2016-05-23", "2016-05-29"), ("2016-05-30", "2016-06-05"),
-         ("2016-06-06", "2016-06-08")]
+FOLDS = [
+    ("2016-05-09", "2016-05-15"),
+    ("2016-05-16", "2016-05-22"),
+    ("2016-05-23", "2016-05-29"),
+    ("2016-05-30", "2016-06-05"),
+    ("2016-06-06", "2016-06-08"),
+]
 
 
 def make_lr():
     num = [f for f in FEATURE_ORDER if f != "facility_id"]
-    pre = ColumnTransformer([("num", StandardScaler(), num),
-                             ("fac", OneHotEncoder(handle_unknown="ignore"), ["facility_id"])])
+    pre = ColumnTransformer(
+        [
+            ("num", StandardScaler(), num),
+            ("fac", OneHotEncoder(handle_unknown="ignore"), ["facility_id"]),
+        ]
+    )
     return make_pipeline(pre, LogisticRegression(max_iter=2000))
 
 
 def at_budget(y, chosen):
-    return {"recall": round(float(y[chosen].sum() / y.sum()), 4),
-            "precision": round(float(y[chosen].mean()), 4) if chosen.any() else 0.0,
-            "flagged": round(float(chosen.mean()), 4), "reached": int(y[chosen].sum())}
+    return {
+        "recall": round(float(y[chosen].sum() / y.sum()), 4),
+        "precision": round(float(y[chosen].mean()), 4) if chosen.any() else 0.0,
+        "flagged": round(float(chosen.mean()), 4),
+        "reached": int(y[chosen].sum()),
+    }
 
 
 def prob_metrics(y, p):
-    return {"roc_auc": round(float(roc_auc_score(y, p)), 4),
-            "pr_auc": round(float(average_precision_score(y, p)), 4),
-            "brier": round(float(brier_score_loss(y, p)), 4),
-            "calibration_gap": round(calibration_gap(y, np.asarray(p)), 4)}
+    return {
+        "roc_auc": round(float(roc_auc_score(y, p)), 4),
+        "pr_auc": round(float(average_precision_score(y, p)), 4),
+        "brier": round(float(brier_score_loss(y, p)), 4),
+        "calibration_gap": round(calibration_gap(y, np.asarray(p)), 4),
+    }
 
 
 def run_methods(train, test, with_full=True):
@@ -83,8 +103,9 @@ def run_methods(train, test, with_full=True):
     probs["logistic_regression"] = lr.predict_proba(test[FEATURE_ORDER])[:, 1]
     masks["logistic_regression"] = select(test, probs["logistic_regression"], BUDGET, quota=False)
     probs["logistic_regression_quota"] = probs["logistic_regression"]
-    masks["logistic_regression_quota"] = select(test, probs["logistic_regression"], BUDGET,
-                                                quota=True)
+    masks["logistic_regression_quota"] = select(
+        test, probs["logistic_regression"], BUDGET, quota=True
+    )
 
     t0 = time.perf_counter()
     gb = make_model(FEATURE_ORDER).fit(train[FEATURE_ORDER], train.no_show)
@@ -126,8 +147,13 @@ def group_table(test, masks):
     table = {}
     for name, mask in groups(test).items():
         row = {"n": int(mask.sum()), "no_show_rate": round(float(y[mask].mean()), 4)}
-        for method in ("rule_v1_budget", "logistic_regression", "logistic_regression_quota",
-                       "gb_plain", "gb_quota"):
+        for method in (
+            "rule_v1_budget",
+            "logistic_regression",
+            "logistic_regression_quota",
+            "gb_plain",
+            "gb_quota",
+        ):
             row[method] = round(float(y[mask & masks[method]].sum() / max(y[mask].sum(), 1)), 4)
         table[name] = row
     return table
@@ -137,8 +163,13 @@ def min_age_ratio(test, mask):
     y = test.no_show.to_numpy()
     bands = age_band(test.age)
     overall = y[mask].sum() / y.sum()
-    return round(float(min(y[mask & (bands == b)].sum() / y[bands == b].sum()
-                           for b in np.unique(bands)) / overall), 3)
+    return round(
+        float(
+            min(y[mask & (bands == b)].sum() / y[bands == b].sum() for b in np.unique(bands))
+            / overall
+        ),
+        3,
+    )
 
 
 def bootstrap_difference(test, a, b, reps=1000):
@@ -154,8 +185,10 @@ def bootstrap_difference(test, a, b, reps=1000):
         yy = y[idx]
         diffs.append(yy[a[idx]].sum() / yy.sum() - yy[b[idx]].sum() / yy.sum())
     lo, hi = np.percentile(diffs, [2.5, 97.5])
-    return {"mean": round(float(np.mean(diffs)), 4), "ci95": [round(float(lo), 4),
-                                                             round(float(hi), 4)]}
+    return {
+        "mean": round(float(np.mean(diffs)), 4),
+        "ci95": [round(float(lo), 4), round(float(hi), 4)],
+    }
 
 
 def latency(model, test, n=1000):
@@ -180,9 +213,11 @@ def latency(model, test, n=1000):
     model.predict_proba(frame)
     batch = (time.perf_counter() - t) * 1000 / len(vectors)
     q = lambda a, p: round(float(np.percentile(a, p)), 3)  # noqa: E731
-    return {"model_single_ms": {"p50": q(single, 50), "p95": q(single, 95)},
-            "model_batch_ms_per_row": round(batch, 4),
-            "rule_ms": {"p50": q(rule_t, 50), "p95": q(rule_t, 95)}}
+    return {
+        "model_single_ms": {"p50": q(single, 50), "p95": q(single, 95)},
+        "model_batch_ms_per_row": round(batch, 4),
+        "rule_ms": {"p50": q(rule_t, 50), "p95": q(rule_t, 95)},
+    }
 
 
 def main():
@@ -198,69 +233,114 @@ def main():
         m.pop("train_seconds", None) if args.quick else None
     report = {
         "dataset_md5": file_md5(ROOT / "data/raw/noshowappointments-kagglev2-may-2016.csv"),
-        "versions": {"python": platform.python_version(), "scikit-learn": sklearn.__version__,
-                     "numpy": np.__version__},
-        "a1_split": {"train": [str(train.appt_day.min().date()), TRAIN_END, len(train)],
-                     "test": [TEST_START, str(test.appt_day.max().date()), len(test)],
-                     "test_no_shows": int(test.no_show.sum()), "methods": methods},
+        "versions": {
+            "python": platform.python_version(),
+            "scikit-learn": sklearn.__version__,
+            "numpy": np.__version__,
+        },
+        "a1_split": {
+            "train": [str(train.appt_day.min().date()), TRAIN_END, len(train)],
+            "test": [TEST_START, str(test.appt_day.max().date()), len(test)],
+            "test_no_shows": int(test.no_show.sum()),
+            "methods": methods,
+        },
     }
     if not args.quick:
         report["a1_split"]["groups"] = group_table(test, masks)
         report["a1_split"]["min_age_group_recall_ratio"] = {
-            k: min_age_ratio(test, masks[k]) for k in masks if k != "rule_v1_uncapped"}
+            k: min_age_ratio(test, masks[k]) for k in masks if k != "rule_v1_uncapped"
+        }
         report["a1_split"]["bootstrap_gb_quota_minus_lr_quota"] = bootstrap_difference(
-            test, masks["gb_quota"], masks["logistic_regression_quota"])
+            test, masks["gb_quota"], masks["logistic_regression_quota"]
+        )
         report["a1_split"]["bootstrap_gb_quota_minus_rule_budget"] = bootstrap_difference(
-            test, masks["gb_quota"], masks["rule_v1_budget"])
+            test, masks["gb_quota"], masks["rule_v1_budget"]
+        )
         report["a1_split"]["bootstrap_gb_quota_minus_gb_plain"] = bootstrap_difference(
-            test, masks["gb_quota"], masks["gb_plain"])
+            test, masks["gb_quota"], masks["gb_plain"]
+        )
         y, p = test.no_show.to_numpy(), probs["gb_quota"]
         edges = np.quantile(p, np.linspace(0, 1, 11))
         idx = np.clip(np.searchsorted(edges, p, side="right") - 1, 0, 9)
         report["a1_split"]["calibration_deciles"] = [
             [round(float(p[idx == b].mean()), 3), round(float(y[idx == b].mean()), 3)]
-            for b in range(10)]
+            for b in range(10)
+        ]
 
-        folds, pooled = [], {k: [] for k in ("y", "rule_v1_budget", "gb_plain", "gb_quota",
-                                             "logistic_regression", "logistic_regression_quota",
-                                             "rule_v1_uncapped")}
+        folds, pooled = [], {
+            k: []
+            for k in (
+                "y",
+                "rule_v1_budget",
+                "gb_plain",
+                "gb_quota",
+                "logistic_regression",
+                "logistic_regression_quota",
+                "rule_v1_uncapped",
+            )
+        }
         for start, end in FOLDS:
             tr = df[df.appt_day < start]
             te = df[(df.appt_day >= start) & (df.appt_day <= end)].reset_index(drop=True)
             m, mk, _, _ = run_methods(tr, te, with_full=False)
-            folds.append({"week": f"{start}..{end}", "train_rows": len(tr), "test_rows": len(te),
-                          "no_show_rate": round(float(te.no_show.mean()), 4),
-                          **{k: {kk: m[k][kk] for kk in ("recall", "precision", "roc_auc")
-                                 if kk in m[k]} for k in m}})
+            folds.append(
+                {
+                    "week": f"{start}..{end}",
+                    "train_rows": len(tr),
+                    "test_rows": len(te),
+                    "no_show_rate": round(float(te.no_show.mean()), 4),
+                    **{
+                        k: {kk: m[k][kk] for kk in ("recall", "precision", "roc_auc") if kk in m[k]}
+                        for k in m
+                    },
+                }
+            )
             pooled["y"].append(te.no_show.to_numpy())
             for k in pooled:
                 if k != "y":
                     pooled[k].append(mk[k])
         y_all = np.concatenate(pooled["y"])
         report["rolling"] = {
-            "folds": folds, "total_test_rows": int(len(y_all)),
-            "pooled": {k: at_budget(y_all, np.concatenate(v)) for k, v in pooled.items()
-                       if k != "y"},
-            "recall_mean_sd": {k: [round(float(np.mean([f[k]["recall"] for f in folds])), 4),
-                                   round(float(np.std([f[k]["recall"] for f in folds])), 4)]
-                               for k in ("rule_v1_budget", "gb_plain", "gb_quota",
-                                         "logistic_regression", "logistic_regression_quota")},
+            "folds": folds,
+            "total_test_rows": int(len(y_all)),
+            "pooled": {
+                k: at_budget(y_all, np.concatenate(v)) for k, v in pooled.items() if k != "y"
+            },
+            "recall_mean_sd": {
+                k: [
+                    round(float(np.mean([f[k]["recall"] for f in folds])), 4),
+                    round(float(np.std([f[k]["recall"] for f in folds])), 4),
+                ]
+                for k in (
+                    "rule_v1_budget",
+                    "gb_plain",
+                    "gb_quota",
+                    "logistic_regression",
+                    "logistic_regression_quota",
+                )
+            },
         }
         model_file = ROOT / "models/gb-2026-12.joblib"
         report["resources"] = {
             **latency(gb, test),
             "gb_train_seconds": methods["gb_quota"].get("train_seconds"),
             "lr_train_seconds": methods["logistic_regression"].get("train_seconds"),
-            "model_file_kb": round(model_file.stat().st_size / 1024, 1)
-            if model_file.exists() else None,
+            "model_file_kb": (
+                round(model_file.stat().st_size / 1024, 1) if model_file.exists() else None
+            ),
             "api_cost": 0,
         }
-        errors = test.assign(p=probs["gb_quota"], listed=masks["gb_quota"],
-                             rule_listed=masks["rule_v1_budget"], band=age_band(test.age))
+        errors = test.assign(
+            p=probs["gb_quota"],
+            listed=masks["gb_quota"],
+            rule_listed=masks["rule_v1_budget"],
+            band=age_band(test.age),
+        )
         errors = errors[errors.listed != (errors.no_show == 1)]
         errors["error_type"] = np.where(errors.no_show == 1, "missed", "false_alarm")
-        errors.drop(columns=["booked_at"]).to_csv(ROOT / "eval/results/gb_quota_errors.csv",
-                                                  index=False)
+        errors.drop(columns=["booked_at"]).to_csv(
+            ROOT / "eval/results/gb_quota_errors.csv", index=False
+        )
         joblib.dump({"probs": probs["gb_quota"]}, ROOT / "eval/results/test_probs.joblib")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=2))

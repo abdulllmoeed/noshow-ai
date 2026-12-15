@@ -1,0 +1,10 @@
+noshow/services/scoring_service.py
+    M 101:4 ScoringService._score_days - C (12)
+noshow/services/worklist_service.py
+    M 63:4 WorklistService.worklist - C (13)
+noshow/rules/outreach_policy.py
+    M 90:4 OutreachPolicy.decide_day - C (11)
+eval/evaluate.py
+    F 223:0 main - C (20)
+scripts/load_openemr_sim.py
+    F 52:0 main - C (13)

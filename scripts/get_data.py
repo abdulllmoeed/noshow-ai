@@ -8,7 +8,6 @@ usage: python -m scripts.get_data
 
 import hashlib
 import urllib.request
-from pathlib import Path
 
 from training.data_prep import EXPECTED_MD5, RAW
 

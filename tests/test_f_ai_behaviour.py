@@ -31,11 +31,14 @@ def test_tc27_small_input_changes(model):
 
 
 @needs_model
-@pytest.mark.parametrize("vector", [
-    FeatureVector(1, 0, 0, 0, 0, 0, 0, 0),
-    FeatureVector(2, 365, 120, 23, 6, 80, 5000, 5000),
-    FeatureVector(3, 179, 115, 6, 5, 9999, 0, 0),   # facility id never seen in training
-])
+@pytest.mark.parametrize(
+    "vector",
+    [
+        FeatureVector(1, 0, 0, 0, 0, 0, 0, 0),
+        FeatureVector(2, 365, 120, 23, 6, 80, 5000, 5000),
+        FeatureVector(3, 179, 115, 6, 5, 9999, 0, 0),  # facility id never seen in training
+    ],
+)
 def test_tc28_boundary_and_rare_inputs(model, vector):
     p = model.predict(vector).probability
     assert 0.0 <= p <= 1.0

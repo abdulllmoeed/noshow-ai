@@ -14,8 +14,9 @@ LEAD_DAYS_THRESHOLD = 7
 class RulePredictor(RiskPredictor):
     def predict(self, vector) -> RiskScore:
         flagged = vector.lead_days >= LEAD_DAYS_THRESHOLD or vector.prior_noshows >= 1
-        return RiskScore(probability=None, flagged=flagged, source="RULE",
-                         model_version=RULE_VERSION)
+        return RiskScore(
+            probability=None, flagged=flagged, source="RULE", model_version=RULE_VERSION
+        )
 
     def version(self) -> str:
         return RULE_VERSION

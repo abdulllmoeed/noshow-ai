@@ -33,8 +33,12 @@ def test_tc36_fallback_banner(clinic):
     scoring, work = clinic["service"](MockPredictor(mode="down"))
     for _ in range(3):  # three failures in a row open the circuit
         scoring.nightly_rescore(clinic["day"])
-    page = create_app(scoring, work).test_client().get(
-        f"/worklist?day={clinic['day']}", headers=HDR).get_data(True)
+    page = (
+        create_app(scoring, work)
+        .test_client()
+        .get(f"/worklist?day={clinic['day']}", headers=HDR)
+        .get_data(True)
+    )
     assert "Model unavailable" in page and "Bookings and reminders still work" in page
 
 
@@ -44,13 +48,15 @@ def test_tc37_record_dismiss_regenerate_and_conflict(clinic):
     ids = [r["score_id"] for r in rows["call_list"] + rows["needs_review"]]
     assert ids, "worklist should not be empty"
     first = ids[0]
-    ok = client.post(f"/worklist/{first}/outcome", json={"outcome": "CONFIRMED",
-                                                         "flag_useful": "YES"}, headers=HDR)
+    ok = client.post(
+        f"/worklist/{first}/outcome",
+        json={"outcome": "CONFIRMED", "flag_useful": "YES"},
+        headers=HDR,
+    )
     assert ok.status_code == 200
     missing = client.post(f"/worklist/{first}/outcome", json={}, headers=HDR)
     assert missing.status_code == 400  # Save blocked until an outcome is chosen
-    dismissed = client.post(f"/worklist/{first}/dismiss", json={"reason": "RELIABLE"},
-                            headers=HDR)
+    dismissed = client.post(f"/worklist/{first}/dismiss", json={"reason": "RELIABLE"}, headers=HDR)
     assert dismissed.status_code == 200
     # regenerate = the appointment is saved again -> re-scored, new current score
     eid = client.post("/hooks/appointment-saved/2").get_json()["decision"]["pc_eid"]
@@ -58,6 +64,7 @@ def test_tc37_record_dismiss_regenerate_and_conflict(clinic):
     # U5: no call outcome on an appointment that is already cancelled
     clinic["appts"].update_status(2, "x")
     new_id = clinic["store"].current_scores([2])[0]["score_id"]
-    conflict = client.post(f"/worklist/{new_id}/outcome", json={"outcome": "CONFIRMED"},
-                           headers=HDR)
+    conflict = client.post(
+        f"/worklist/{new_id}/outcome", json={"outcome": "CONFIRMED"}, headers=HDR
+    )
     assert conflict.status_code == 400 and "not allowed" in conflict.get_json()["error"]

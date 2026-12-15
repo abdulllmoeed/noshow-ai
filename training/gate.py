@@ -21,8 +21,9 @@ MIN_AUC, MIN_RECALL, MAX_CAL_GAP, MAX_AUC_DROP, MIN_GROUP_RATIO = 0.70, 0.30, 0.
 def calibration_gap(y, p, bins=10):
     edges = np.quantile(p, np.linspace(0, 1, bins + 1))
     idx = np.clip(np.searchsorted(edges, p, side="right") - 1, 0, bins - 1)
-    return float(max(abs(p[idx == b].mean() - y[idx == b].mean())
-                     for b in range(bins) if (idx == b).any()))
+    return float(
+        max(abs(p[idx == b].mean() - y[idx == b].mean()) for b in range(bins) if (idx == b).any())
+    )
 
 
 def evaluate_gate(test, probs, budget_pct=20.0, quota=True, production_auc=None):
@@ -30,8 +31,10 @@ def evaluate_gate(test, probs, budget_pct=20.0, quota=True, production_auc=None)
     chosen = select(test, probs, budget_pct, quota)
     recall = float(y[chosen].sum() / y.sum())
     bands = age_band(test.age)
-    ratios = {b: float(y[chosen & (bands == b)].sum() / y[bands == b].sum()) / recall
-              for b in sorted(set(bands))}
+    ratios = {
+        b: float(y[chosen & (bands == b)].sum() / y[bands == b].sum()) / recall
+        for b in sorted(set(bands))
+    }
     auc = float(roc_auc_score(y, probs))
     gap = calibration_gap(y, np.asarray(probs))
     checks = {

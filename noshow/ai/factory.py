@@ -22,8 +22,11 @@ def active_model_entry(registry_path):
         entries = json.loads(Path(registry_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise AIComponentError(f"model registry unreadable: {type(exc).__name__}") from exc
-    active = [e for e in entries
-              if e["lifecycle_status"] in ("ACTIVE", "PILOT") and e["algorithm"] != "rule"]
+    active = [
+        e
+        for e in entries
+        if e["lifecycle_status"] in ("ACTIVE", "PILOT") and e["algorithm"] != "rule"
+    ]
     if not active:
         raise AIComponentError("no ACTIVE or PILOT model version in the registry")
     active.sort(key=lambda e: e["lifecycle_status"] != "ACTIVE")  # ACTIVE first

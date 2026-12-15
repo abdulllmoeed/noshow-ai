@@ -7,7 +7,7 @@ the role is looked up in `users.acl_role` (stand-in for OpenEMR's ACL).
 
 from datetime import date
 
-from flask import Flask, abort, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template_string, request
 
 from noshow.services.worklist_service import AccessDenied, ActionRejected
 
@@ -62,9 +62,10 @@ def create_app(scoring, worklist):
     def appointment_saved(pc_eid):
         """Called by OpenEMR after InsertEvent() has committed (never before)."""
         result = scoring.score_appointment(pc_eid)
-        return jsonify({k: v for k, v in result.items() if k != "decisions"}
-                       | {"decision": next((d for d in result["decisions"]
-                                            if d["pc_eid"] == pc_eid), None)})
+        return jsonify(
+            {k: v for k, v in result.items() if k != "decisions"}
+            | {"decision": next((d for d in result["decisions"] if d["pc_eid"] == pc_eid), None)}
+        )
 
     @app.post("/jobs/nightly")
     def nightly():
@@ -84,15 +85,21 @@ def create_app(scoring, worklist):
     @app.post("/worklist/<int:score_id>/outcome")
     def outcome(score_id):
         body = request.get_json(force=True)
-        action_id = worklist.record_outcome(user_id(), score_id, body.get("outcome"),
-                                            body.get("flag_useful"), body.get("note"))
+        action_id = worklist.record_outcome(
+            user_id(), score_id, body.get("outcome"), body.get("flag_useful"), body.get("note")
+        )
         return jsonify({"action_id": action_id})
 
     @app.post("/worklist/<int:score_id>/dismiss")
     def dismiss(score_id):
         body = request.get_json(force=True)
-        return jsonify({"action_id": worklist.dismiss(user_id(), score_id,
-                                                      body.get("reason"), body.get("note"))})
+        return jsonify(
+            {
+                "action_id": worklist.dismiss(
+                    user_id(), score_id, body.get("reason"), body.get("note")
+                )
+            }
+        )
 
     @app.post("/config")
     def config():
@@ -116,8 +123,12 @@ def build_from_settings():
     from noshow.ai.factory import build_predictor
     from noshow.ai.predictor import AIComponentError
     from noshow.config import load_settings
-    from noshow.data.repository import (AppointmentService, GlobalsService, NoShowStore,
-                                        OpenEMRReader)
+    from noshow.data.repository import (
+        AppointmentService,
+        GlobalsService,
+        NoShowStore,
+        OpenEMRReader,
+    )
     from noshow.services.logging_setup import get_logger
     from noshow.services.scoring_service import ScoringService
     from noshow.services.worklist_service import WorklistService
@@ -131,8 +142,13 @@ def build_from_settings():
         predictor = None  # ScoringService opens the circuit and uses rule-v1
     store = NoShowStore(settings.db_path)
     scoring = ScoringService(settings, reader, store, predictor, get_logger(settings.log_path))
-    work = WorklistService(reader, store, AppointmentService(settings.db_path), scoring,
-                           GlobalsService(settings.db_path))
+    work = WorklistService(
+        reader,
+        store,
+        AppointmentService(settings.db_path),
+        scoring,
+        GlobalsService(settings.db_path),
+    )
     return create_app(scoring, work)
 
 

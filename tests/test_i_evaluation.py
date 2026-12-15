@@ -19,8 +19,12 @@ def test_tc38_tc39_same_cases_and_reproducible(tmp_path):
     outs = []
     for name in ("a", "b"):
         out = tmp_path / f"{name}.json"
-        subprocess.run([sys.executable, "-m", "eval.evaluate", "--quick", "--out", str(out)],
-                       cwd=ROOT, check=True, capture_output=True)
+        subprocess.run(
+            [sys.executable, "-m", "eval.evaluate", "--quick", "--out", str(out)],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
         outs.append(json.loads(out.read_text()))
     a, b = outs
     methods = a["a1_split"]["methods"]
@@ -32,9 +36,16 @@ def test_tc38_tc39_same_cases_and_reproducible(tmp_path):
 def test_ai02_gate_blocks_unfair_or_weak_model():
     rng = np.random.default_rng(0)
     n = 2000
-    test = pd.DataFrame({"appointment_id": range(n), "appt_day": ["2016-06-01"] * n,
-                         "age": rng.integers(0, 90, n), "lead_days": rng.integers(0, 40, n),
-                         "prior_appts": 3, "prior_noshows": 0})
+    test = pd.DataFrame(
+        {
+            "appointment_id": range(n),
+            "appt_day": ["2016-06-01"] * n,
+            "age": rng.integers(0, 90, n),
+            "lead_days": rng.integers(0, 40, n),
+            "prior_appts": 3,
+            "prior_noshows": 0,
+        }
+    )
     test["no_show"] = (rng.random(n) < 0.2).astype(int)
     # a model that only ever scores the young highly -> 65+ almost never listed
     unfair = np.where(test.age < 40, 0.5, 0.01) + test.no_show * 0.2 * (test.age < 40)

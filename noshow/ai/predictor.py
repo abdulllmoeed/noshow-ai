@@ -26,6 +26,7 @@ class RiskScore:
 
 class RiskPredictor(ABC):
     lifecycle = "ACTIVE"  # PILOT models rank the list but their % is not shown
+
     @abstractmethod
     def predict(self, vector: FeatureVector) -> RiskScore:
         """Score one appointment."""

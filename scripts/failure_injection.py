@@ -16,8 +16,7 @@ from noshow.ai.factory import build_predictor
 from noshow.ai.mock_predictor import MockPredictor
 from noshow.ai.predictor import AIComponentError
 from noshow.config import load_settings
-from noshow.data.repository import (AppointmentService, GlobalsService, NoShowStore,
-                                    OpenEMRReader)
+from noshow.data.repository import AppointmentService, GlobalsService, NoShowStore, OpenEMRReader
 from noshow.features.feature_builder import FeatureError, validate_vector
 from noshow.services.logging_setup import get_logger
 from noshow.services.scoring_service import ScoringService
@@ -42,10 +41,16 @@ def setup(tmp, predictor="real", **kw):
 
 
 def summary(result, eid=None):
-    d = next((x for x in result["decisions"] if x["pc_eid"] == eid), result["decisions"][0]
-             if result["decisions"] else {})
-    return {"source": d.get("source"), "band": d.get("risk_band"),
-            "fallback_count": result["fallback"], "errors": len(result["errors"])}
+    d = next(
+        (x for x in result["decisions"] if x["pc_eid"] == eid),
+        result["decisions"][0] if result["decisions"] else {},
+    )
+    return {
+        "source": d.get("source"),
+        "band": d.get("risk_band"),
+        "fallback_count": result["fallback"],
+        "errors": len(result["errors"]),
+    }
 
 
 def main():
@@ -58,15 +63,19 @@ def main():
     scoring, work, *_ = setup(tmp, MockPredictor(mode="down"))
     steps = [summary(scoring.score_appointment(e), e) for e in probe[:4]]
     out["FI-1 model service down"] = {
-        "per_call": steps, "breaker": scoring.breaker.state,
-        "worklist_banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"]}
+        "per_call": steps,
+        "breaker": scoring.breaker.state,
+        "worklist_banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"],
+    }
 
     # FI-2 (F5) too slow: 3 s model, 2 s limit
     scoring, *_ = setup(tmp, MockPredictor(delay=3.0), timeout_seconds=2.0)
     t = time.perf_counter()
     r = scoring.score_appointment(probe[0])
-    out["FI-2 model slower than 2 s limit"] = {**summary(r, probe[0]),
-                                              "seconds": round(time.perf_counter() - t, 2)}
+    out["FI-2 model slower than 2 s limit"] = {
+        **summary(r, probe[0]),
+        "seconds": round(time.perf_counter() - t, 2),
+    }
 
     # FI-3 (F3) bad input: partial data sent straight to the service + patient with no DOB
     try:
@@ -82,11 +91,13 @@ def main():
     import sqlite3
 
     conn = sqlite3.connect(tmp / "fi.db")
-    pid = conn.execute("SELECT pc_pid FROM openemr_postcalendar_events WHERE pc_eid=?",
-                       (probe[2],)).fetchone()[0]
+    pid = conn.execute(
+        "SELECT pc_pid FROM openemr_postcalendar_events WHERE pc_eid=?", (probe[2],)
+    ).fetchone()[0]
     conn.execute("UPDATE patient_data SET hipaa_voice='NO' WHERE pid=?", (pid,))
-    conn.execute("UPDATE openemr_postcalendar_events SET pc_apptstatus='x' WHERE pc_eid=?",
-                 (probe[3],))
+    conn.execute(
+        "UPDATE openemr_postcalendar_events SET pc_apptstatus='x' WHERE pc_eid=?", (probe[3],)
+    )
     conn.commit()
     conn.close()
     scoring, work, reader, store = setup(tmp, MockPredictor(probability=0.99))
@@ -95,7 +106,8 @@ def main():
     out["FI-5 p = 0.99 but no consent / cancelled"] = {
         "no_consent_band": summary(r, probe[2])["band"],
         "no_consent_on_call_list": probe[2] in listed,
-        "cancelled_scored": bool(store.current_scores([probe[3]]))}
+        "cancelled_scored": bool(store.current_scores([probe[3]])),
+    }
 
     # FI-6 (F6/AI-03) tampered model file and a request for an external provider
     bad = tmp / "gb.joblib"
@@ -106,8 +118,10 @@ def main():
     except AIComponentError as exc:
         scoring, work, *_ = setup(tmp, None)
         out["FI-6 tampered model file"] = {
-            "refused": str(exc), **summary(scoring.score_appointment(probe[0]), probe[0]),
-            "banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"]["mode"]}
+            "refused": str(exc),
+            **summary(scoring.score_appointment(probe[0]), probe[0]),
+            "banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"]["mode"],
+        }
     try:
         build_predictor(replace(load_settings(), predictor="openai"))
     except ValueError as exc:
@@ -118,12 +132,14 @@ def main():
     scoring, work, *_ = setup(tmp)
     out["FI-8 switched to Rule only"] = {
         **summary(scoring.score_appointment(probe[0]), probe[0]),
-        "banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"]["mode"]}
+        "banner": work.worklist(2, date.fromisoformat(EID_DAY), 1)["state"]["mode"],
+    }
 
     after = setup(tmp)[2].appointments_snapshot()
     changed = [a["pc_eid"] for a, b in zip(before, after) if a != b]
     out["appointment rows changed by the AI during all of this"] = [
-        e for e in changed if e not in (probe[3],)]  # probe[3] was cancelled by US above
+        e for e in changed if e not in (probe[3],)
+    ]  # probe[3] was cancelled by US above
     print(json.dumps(out, indent=2))
     print("\n--- last log lines ---")
     print("\n".join((tmp / "fi.log").read_text().splitlines()[-8:]))

@@ -36,8 +36,12 @@ def age_band(age: int) -> str:
 
 
 def valid_probability(value) -> bool:
-    return (isinstance(value, float) and not isinstance(value, bool)
-            and not math.isnan(value) and 0.0 <= value <= 1.0)
+    return (
+        isinstance(value, float)
+        and not isinstance(value, bool)
+        and not math.isnan(value)
+        and 0.0 <= value <= 1.0
+    )
 
 
 @dataclass
@@ -91,8 +95,11 @@ class OutreachPolicy:
         model_rows = [i for i in eligible if i.score.source == "MODEL"]
 
         chosen = set()
-        flagged = sorted((i for i in rule_rows if i.score.flagged),
-                         key=lambda i: self.rank_rule(i.vector), reverse=True)
+        flagged = sorted(
+            (i for i in rule_rows if i.score.flagged),
+            key=lambda i: self.rank_rule(i.vector),
+            reverse=True,
+        )
         for item in flagged[:budget]:  # R-RULE
             chosen.add(item.vector.pc_eid)
         remaining = budget - len(chosen)
@@ -132,14 +139,17 @@ class OutreachPolicy:
         reasons = reason_fn(v)
         if not item.eligible:
             reasons = [{"code": item.exclusion, "text": "Not eligible for a call"}]
-            return Decision(v.pc_eid, s.source, s.probability, s.model_version,
-                            "LOW", False, False, reasons)
+            return Decision(
+                v.pc_eid, s.source, s.probability, s.model_version, "LOW", False, False, reasons
+            )
         if s.source == "RULE":
             band = "FLAGGED" if on_list else "LOW"
-            return Decision(v.pc_eid, s.source, None, s.model_version, band, False,
-                            on_list, reasons)
+            return Decision(
+                v.pc_eid, s.source, None, s.model_version, band, False, on_list, reasons
+            )
         cutoff = cutoffs.get(age_band(v.age))
         near = cutoff is not None and abs(s.probability - cutoff) < self.review_margin
         band = "HIGH" if on_list else ("MEDIUM" if near else "LOW")
-        return Decision(v.pc_eid, s.source, s.probability, s.model_version, band,
-                        near, on_list or near, reasons)
+        return Decision(
+            v.pc_eid, s.source, s.probability, s.model_version, band, near, on_list or near, reasons
+        )

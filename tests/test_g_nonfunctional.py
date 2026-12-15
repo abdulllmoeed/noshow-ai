@@ -41,10 +41,19 @@ def test_tc31_on_save_latency_realistic_day(tmp_path):
         times.append((time.perf_counter() - start) * 1000)
     p95 = statistics.quantiles(times, n=20)[18]
     (ROOT / "eval/results").mkdir(parents=True, exist_ok=True)
-    (ROOT / "eval/results/tc31_latency.json").write_text(json.dumps(
-        {"appointments_that_day": len(reader.active_appointment_ids("2016-05-30", "2016-05-30")),
-         "n": len(times), "median_ms": round(statistics.median(times), 1),
-         "p95_ms": round(p95, 1), "max_ms": round(max(times), 1)}))
+    (ROOT / "eval/results/tc31_latency.json").write_text(
+        json.dumps(
+            {
+                "appointments_that_day": len(
+                    reader.active_appointment_ids("2016-05-30", "2016-05-30")
+                ),
+                "n": len(times),
+                "median_ms": round(statistics.median(times), 1),
+                "p95_ms": round(p95, 1),
+                "max_ms": round(max(times), 1),
+            }
+        )
+    )
     reader.close()
     store.close()
     assert p95 <= 200
@@ -61,9 +70,17 @@ def test_tc32_concurrent_saves(clinic):
 
 def test_tc33_no_secrets_in_repository():
     out = subprocess.run(
-        ["detect-secrets", "scan", "--exclude-files",
-         r"(\.git/|data/|models/|eval/results/|logs/)"],
-        cwd=ROOT, capture_output=True, text=True, check=True)
+        [
+            "detect-secrets",
+            "scan",
+            "--exclude-files",
+            r"(\.git/|data/|models/|eval/results/|logs/)",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     assert json.loads(out.stdout)["results"] == {}
 
 

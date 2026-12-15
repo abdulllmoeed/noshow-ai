@@ -10,11 +10,14 @@ MAX_REASONS = 3
 def reason_codes(vector) -> list:
     reasons = []
     if vector.prior_noshows >= 1:
-        reasons.append({"code": "MISSED_BEFORE",
-                        "text": f"Missed {vector.prior_noshows} of last {vector.prior_appts}"})
+        reasons.append(
+            {
+                "code": "MISSED_BEFORE",
+                "text": f"Missed {vector.prior_noshows} of last {vector.prior_appts}",
+            }
+        )
     if vector.lead_days >= 7:
-        reasons.append({"code": "BOOKED_EARLY",
-                        "text": f"Booked {vector.lead_days} days ago"})
+        reasons.append({"code": "BOOKED_EARLY", "text": f"Booked {vector.lead_days} days ago"})
     if vector.prior_appts == 0:
         reasons.append({"code": "NO_HISTORY", "text": "No earlier visits on record"})
     if 18 <= vector.age <= 39:

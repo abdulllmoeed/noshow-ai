@@ -11,15 +11,21 @@ from tests.conftest import DAY, read_log, scores_by_eid
 
 
 def _items(n=40, age=lambda i: 20 + i, p=lambda i: i / 50):
-    return [Item(SimpleNamespace(pc_eid=i, age=age(i), lead_days=i % 15, prior_appts=3,
-                                 prior_noshows=i % 2),
-                 RiskScore(p(i), False, "MODEL", "m"), True) for i in range(n)]
+    return [
+        Item(
+            SimpleNamespace(
+                pc_eid=i, age=age(i), lead_days=i % 15, prior_appts=3, prior_noshows=i % 2
+            ),
+            RiskScore(p(i), False, "MODEL", "m"),
+            True,
+        )
+        for i in range(n)
+    ]
 
 
 def test_tc06_policy_same_output_every_time():
     policy = OutreachPolicy(20, 0.05, rank_rule=RulePredictor.rank_key)
-    outputs = {str([vars(d) for d in policy.decide_day(_items(), reason_codes)])
-               for _ in range(10)}
+    outputs = {str([vars(d) for d in policy.decide_day(_items(), reason_codes)]) for _ in range(10)}
     assert len(outputs) == 1
 
 
@@ -32,15 +38,17 @@ def test_fr02_budget_cap_and_quota():
     assert sum(allocate(7, {"a": 3, "b": 3, "c": 3}).values()) == 7
     # without the quota the 8 highest probabilities win regardless of age
     plain = OutreachPolicy(20, 0.05, use_quota=False, rank_rule=RulePredictor.rank_key)
-    top = sorted(d.pc_eid for d in plain.decide_day(_items(40), reason_codes)
-                 if d.risk_band == "HIGH")
+    top = sorted(
+        d.pc_eid for d in plain.decide_day(_items(40), reason_codes) if d.risk_band == "HIGH"
+    )
     assert top == list(range(32, 40))
 
 
 def test_fr03_reason_codes_are_true():
     for i in range(40):
-        v = SimpleNamespace(pc_eid=i, age=i * 3, lead_days=i, prior_appts=i % 5,
-                            prior_noshows=min(i % 3, i % 5))
+        v = SimpleNamespace(
+            pc_eid=i, age=i * 3, lead_days=i, prior_appts=i % 5, prior_noshows=min(i % 3, i % 5)
+        )
         for r in reason_codes(v):
             assert reason_is_true(r["code"], v)
 

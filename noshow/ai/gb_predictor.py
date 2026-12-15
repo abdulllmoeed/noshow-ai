@@ -50,7 +50,12 @@ class GradientBoostingPredictor(RiskPredictor):
             raise AIComponentError(f"model failed: {type(exc).__name__}") from exc
         each_ms = (time.perf_counter() - start) * 1000 / max(len(vectors), 1)
         return [
-            RiskScore(probability=float(p), flagged=False, source="MODEL",
-                      model_version=self._version, latency_ms=each_ms)
+            RiskScore(
+                probability=float(p),
+                flagged=False,
+                source="MODEL",
+                model_version=self._version,
+                latency_ms=each_ms,
+            )
             for p in probs
         ]
