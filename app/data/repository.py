@@ -7,6 +7,7 @@ review_feedback and audit_log. Only this module writes SQL.
 """
 
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -60,6 +61,9 @@ class Repository:
         self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        # one connection is shared by the web server's threads, so every
+        # write goes through this lock (defect D-01, found by TC-32)
+        self._lock = threading.Lock()
 
     # ---- existing OpenEMR-style tables (read mostly) ---------------------
     def add_patient(self, pid, fname, lname, phone, sex, age, sms_opt_in):
@@ -93,6 +97,10 @@ class Repository:
 
     # ---- new AI tables ---------------------------------------------------
     def save_prediction(self, record: dict) -> int:
+        with self._lock:
+            return self._insert_prediction(record)
+
+    def _insert_prediction(self, record: dict) -> int:
         cur = self.conn.execute(
             "INSERT INTO ai_prediction (request_id, pc_eid, source, prediction, "
             "probability, confidence, model_version, risk_tier, reminder_action, "
@@ -151,6 +159,10 @@ class Repository:
         return [dict(r) for r in rows]
 
     def audit(self, user_id, action, allowed):
+        with self._lock:
+            self._insert_audit(user_id, action, allowed)
+
+    def _insert_audit(self, user_id, action, allowed):
         self.conn.execute(
             "INSERT INTO audit_log (user_id, action, allowed, created_at) "
             "VALUES (?,?,?,?)",
