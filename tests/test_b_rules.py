@@ -71,3 +71,13 @@ def test_tc08_workflow_without_ai(clinic):
     assert {d["source"] for d in result["decisions"]} == {"RULE"}
     assert work.worklist(2, clinic["day"], 1)["state"]["mode"] == "RULE_ONLY"
     assert clinic["reader"].reminders_due(DAY) == before  # FR-04: reminders unaffected
+
+
+def test_fr06_appointment_cancelled_after_scoring_leaves_the_list(clinic):
+    scoring, work = clinic["service"](MockPredictor(probability=0.99))
+    scoring.nightly_rescore(clinic["day"])
+    listed = {r["pc_eid"] for r in work.worklist(2, clinic["day"], 1)["call_list"]}
+    victim = sorted(listed)[0]
+    clinic["appts"].update_status(victim, "x")  # patient cancels by phone afterwards
+    data = work.worklist(2, clinic["day"], 1)
+    assert victim not in {r["pc_eid"] for r in data["call_list"] + data["needs_review"]}

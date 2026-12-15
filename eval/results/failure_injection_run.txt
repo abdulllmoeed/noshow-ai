@@ -1,0 +1,86 @@
+{
+  "FI-1 model service down": {
+    "per_call": [
+      {
+        "source": "RULE",
+        "band": "FLAGGED",
+        "fallback_count": 4279,
+        "errors": 0
+      },
+      {
+        "source": "RULE",
+        "band": "FLAGGED",
+        "fallback_count": 1,
+        "errors": 0
+      },
+      {
+        "source": "RULE",
+        "band": "FLAGGED",
+        "fallback_count": 1,
+        "errors": 0
+      },
+      {
+        "source": "RULE",
+        "band": "FLAGGED",
+        "fallback_count": 1,
+        "errors": 0
+      }
+    ],
+    "breaker": "open",
+    "worklist_banner": {
+      "mode": "FALLBACK",
+      "detail": "ai_error: model service not running"
+    }
+  },
+  "FI-2 model slower than 2 s limit": {
+    "source": "RULE",
+    "band": "FLAGGED",
+    "fallback_count": 1,
+    "errors": 0,
+    "seconds": 2.18
+  },
+  "FI-3 malformed input straight to service": {
+    "rejected": "E_MISSING",
+    "msg": "E_MISSING: missing booking_hour, weekday, facility_id, prior_appts, prior_noshows"
+  },
+  "FI-4 model returns p = 1.7": {
+    "source": "RULE",
+    "band": "FLAGGED",
+    "fallback_count": 1,
+    "errors": 0
+  },
+  "FI-5 p = 0.99 but no consent / cancelled": {
+    "no_consent_band": "LOW",
+    "no_consent_on_call_list": false,
+    "cancelled_scored": true
+  },
+  "FI-6 tampered model file": {
+    "refused": "model file failed hash check: gb.joblib",
+    "source": "RULE",
+    "band": "FLAGGED",
+    "fallback_count": 1,
+    "errors": 0,
+    "banner": "FALLBACK"
+  },
+  "FI-7 external AI provider configured": {
+    "refused": "predictor 'openai' is not allowed (AI-03)"
+  },
+  "FI-8 switched to Rule only": {
+    "source": "RULE",
+    "band": "FLAGGED",
+    "fallback_count": 0,
+    "errors": 0,
+    "banner": "RULE_ONLY"
+  },
+  "appointment rows changed by the AI during all of this": []
+}
+
+--- last log lines ---
+2026-12-15 21:11:38,913 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5408857, "probability": null, "run_id": 4, "source": "RULE"}
+2026-12-15 21:11:41,154 WARNING {"breaker": "closed", "event": "model_failure", "reason": "timeout"}
+2026-12-15 21:11:41,164 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "timeout", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 5, "source": "RULE"}
+2026-12-15 21:11:41,330 WARNING {"event": "invalid_output", "pc_eids": [5355779]}
+2026-12-15 21:11:41,340 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "invalid_output", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5355779, "probability": null, "run_id": 6, "source": "RULE"}
+2026-12-15 21:11:41,520 INFO {"band": "LOW", "event": "score", "fallback_reason": null, "latency_ms": 0.402, "model_version": "mock-1", "needs_review": false, "pc_eid": 5368938, "probability": 0.99, "run_id": 7, "source": "MODEL"}
+2026-12-15 21:11:41,763 WARNING {"band": "FLAGGED", "event": "score", "fallback_reason": "circuit_open", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 8, "source": "RULE"}
+2026-12-15 21:11:42,071 INFO {"band": "FLAGGED", "event": "score", "fallback_reason": "rule_only_setting", "latency_ms": null, "model_version": "rule-v1", "needs_review": false, "pc_eid": 5315758, "probability": null, "run_id": 9, "source": "RULE"}
