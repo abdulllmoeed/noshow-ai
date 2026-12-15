@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 GLOBAL_DEFAULTS = {
     "noshow_budget_pct": "20",
     "noshow_horizon_days": "3",
-    "noshow_review_margin": "0.05",
+    "noshow_review_margin": "0.01",  # A2 had 0.05; see Assignment 3 report 6.3
     "noshow_predictor": "gb",
     "noshow_list_ready_time": "08:30",
     "noshow_retention_days": "90",
