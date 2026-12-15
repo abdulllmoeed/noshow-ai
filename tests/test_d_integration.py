@@ -85,13 +85,15 @@ def test_feature_parity_training_vs_serving():
 
     df = load()
     day = df[df.appt_day == "2016-05-25"]
-    builder = FeatureBuilder(OpenEMRReader(SIM_DB))
+    reader = OpenEMRReader(SIM_DB)
+    builder = FeatureBuilder(reader)
     mismatches = []
     for row in day.itertuples():
         v = builder.build(int(row.appointment_id)).as_dict()
         diff = {k: (v[k], getattr(row, k)) for k in FEATURE_ORDER if v[k] != getattr(row, k)}
         if diff:
             mismatches.append((row.appointment_id, diff))
+    reader.close()
     assert mismatches == [], f"{len(mismatches)} of {len(day)} differ, e.g. {mismatches[:3]}"
 
 

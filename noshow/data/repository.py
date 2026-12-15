@@ -100,6 +100,9 @@ class OpenEMRReader:
     def appointments_snapshot(self):
         return self._all("SELECT * FROM openemr_postcalendar_events ORDER BY pc_eid")
 
+    def close(self):
+        self.conn.close()
+
     def reminders_due(self, day):
         """What OpenEMR's reminder runner would select (FR-04 check)."""
         return [r["pc_eid"] for r in self._all(

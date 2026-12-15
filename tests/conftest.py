@@ -92,7 +92,7 @@ def clinic(tmp_path):
     yield made
     for key in ("store", "appts", "globals"):
         made[key].close()
-    made["reader"].conn.close()
+    made["reader"].close()
 
 
 def read_log(settings_or_path):

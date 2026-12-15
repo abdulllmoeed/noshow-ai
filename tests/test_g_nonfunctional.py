@@ -45,6 +45,8 @@ def test_tc31_on_save_latency_realistic_day(tmp_path):
         {"appointments_that_day": len(reader.active_appointment_ids("2016-05-30", "2016-05-30")),
          "n": len(times), "median_ms": round(statistics.median(times), 1),
          "p95_ms": round(p95, 1), "max_ms": round(max(times), 1)}))
+    reader.close()
+    store.close()
     assert p95 <= 200
 
 

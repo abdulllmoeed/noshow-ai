@@ -6,6 +6,7 @@ is an error, not a silent fallback.
 """
 
 import json
+from pathlib import Path
 
 from noshow.ai.gb_predictor import GradientBoostingPredictor
 from noshow.ai.mock_predictor import MockPredictor
@@ -18,7 +19,7 @@ ALLOWED = ("gb", "rule", "mock")
 def active_model_entry(registry_path):
     """Return the ACTIVE model, or a PILOT one (ranking only, no percentage shown)."""
     try:
-        entries = json.loads(open(registry_path, encoding="utf-8").read())
+        entries = json.loads(Path(registry_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise AIComponentError(f"model registry unreadable: {type(exc).__name__}") from exc
     active = [e for e in entries
