@@ -128,8 +128,11 @@ class ScoringService:
             scores, reason = self._predict(to_score, live)
             pairs = list(zip(to_score, scores)) + kept
             items = [self._item(v, sc, consent[v.pc_eid]) for v, sc in pairs]
-            decisions = policy.decide_day(items, reason_codes)
             fresh = {v.pc_eid for v in to_score}
+            # kept rows only get a new band, so their reasons are not recomputed
+            decisions = policy.decide_day(
+                items, lambda v: reason_codes(v) if v.pc_eid in fresh else []
+            )
             self._store_day(decisions, run, reason, fresh, current, result, live)
         return result
 
