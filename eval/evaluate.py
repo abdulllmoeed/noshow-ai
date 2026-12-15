@@ -74,7 +74,15 @@ def run_once(seed, rows):
     train, rest = train_test_split(df, test_size=0.4, random_state=seed, stratify=df.no_show)
     val, test = train_test_split(rest, test_size=0.5, random_state=seed, stratify=rest.no_show)
 
-    model = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+    # same C selection as scripts/train_model.py, so we evaluate what we deploy
+    best_c, best_auc = None, -1.0
+    for c in (0.01, 0.1, 1.0, 10.0):
+        m = make_pipeline(StandardScaler(), LogisticRegression(C=c, max_iter=1000))
+        m.fit(train[COLS].values, train.no_show)
+        auc = roc_auc_score(val.no_show, m.predict_proba(val[COLS].values)[:, 1])
+        if auc > best_auc:
+            best_c, best_auc = c, auc
+    model = make_pipeline(StandardScaler(), LogisticRegression(C=best_c, max_iter=1000))
     t0 = time.perf_counter()
     model.fit(train[COLS].values, train.no_show)
     train_s = time.perf_counter() - t0
@@ -112,6 +120,7 @@ def run_once(seed, rows):
         "split": {"train": len(train), "validation": len(val), "test": len(test)},
         "test_no_show_rate": round(float(y.mean()), 4),
         "ai_threshold_from_validation": round(best_t, 2),
+        "chosen_C": best_c,
         "train_seconds": round(train_s, 3),
         "overall": {
             "baseline": metrics(y, base_s, base_flag),
