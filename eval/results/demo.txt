@@ -1,0 +1,57 @@
+REQUEST (as typed at the front desk):
+{
+  "appointment_id": 9001,
+  "patient_id": 501,
+  "age": 23,
+  "lead_time_days": 40,
+  "prior_appointments": 6,
+  "prior_no_shows": 3,
+  "sms_opt_in": 0,
+  "day_of_week": 0,
+  "appt_hour": 16,
+  "patient_name": "Test Patient",
+  "phone": "0300-1234567"
+}
+
+RESULT:
+{
+  "request_id": "6ba219982ece",
+  "appointment_id": 9001,
+  "source": "ai",
+  "prediction": "no_show",
+  "probability": 0.7679,
+  "confidence": 0.7679,
+  "model_version": "lr-v1-C10.0-seed42-sk1.9.1",
+  "status": "applied",
+  "reason": "",
+  "risk_tier": "high",
+  "reminder_action": "phone_call",
+  "overbook_allowed": true,
+  "auto_cancel": false,
+  "prediction_id": 1,
+  "latency_ms": 12.51,
+  "ok": true
+}
+
+STORED ROW in ai_prediction:
+{
+  "id": 1,
+  "request_id": "6ba219982ece",
+  "pc_eid": 9001,
+  "source": "ai",
+  "prediction": "no_show",
+  "probability": 0.7679,
+  "confidence": 0.7679,
+  "model_version": "lr-v1-C10.0-seed42-sk1.9.1",
+  "risk_tier": "high",
+  "reminder_action": "phone_call",
+  "overbook_allowed": 1,
+  "status": "applied",
+  "reason": "",
+  "created_at": "2026-12-15T15:27:33+00:00"
+}
+
+LAST LOG LINES:
+2026-12-15 20:27:33,589 INFO {"event": "sensitive_fields_removed", "fields": ["note", "patient_id", "patient_name", "phone"], "request_id": "6ba219982ece"}
+2026-12-15 20:27:33,602 INFO {"appointment_id": 9001, "auto_cancel": false, "confidence": 0.7679, "event": "prediction", "latency_ms": 12.51, "model_version": "lr-v1-C10.0-seed42-sk1.9.1", "overbook_allowed": true, "prediction": "no_show", "prediction_id": 1, "probability": 0.7679, "reason": "", "reminder_action": "phone_call", "request_id": "6ba219982ece", "risk_tier": "high", "source": "ai", "status": "applied"}
+

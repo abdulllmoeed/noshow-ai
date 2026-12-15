@@ -72,3 +72,9 @@ def test_tc25_bad_credentials(valid_request, make_service, settings):
     client = create_app(svc2).test_client()
     page = client.post("/predict", data={k: str(v) for k, v in valid_request.items()})
     assert "SECRET123" not in page.get_data(as_text=True)
+
+
+def test_removed_fields_lists_only_fields_actually_sent():
+    from app.services.privacy import removed_fields
+
+    assert removed_fields({"note": "", "patient_id": 5, "age": 3}) == ["patient_id"]

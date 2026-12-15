@@ -1,0 +1,35 @@
+
+### FI-1 model file missing / service down
+{"ok": true, "source": "baseline", "status": "applied", "reason": "ai_error: model service unavailable", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 1.88}
+
+### FI-2 remote API unreachable (real socket error)
+{"ok": true, "source": "baseline", "status": "applied", "reason": "ai_error: remote call failed: URLError", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 12.62}
+
+### FI-3 response slower than the 0.5 s limit
+{"ok": true, "source": "baseline", "status": "applied", "reason": "timeout", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 502.12}
+
+### FI-4 malformed input sent straight to the service
+{"ok": false, "errors": ["missing required field 'patient_id'", "field 'age' must be a whole number", "missing required field 'lead_time_days'", "missing required field 'prior_appointments'", "field 'prior_no_shows' must be between 0 and 500", "missing required field 'sms_opt_in'", "missing required field 'day_of_week'", "missing required field 'appt_hour'"]}
+
+### FI-5 model returns an impossible value (p = 1.7)
+{"ok": true, "source": "baseline", "status": "pending_review", "reason": "invalid_output: unknown prediction label 'maybe'; probability outside 0..1; confidence outside 0.5..1", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 1.19}
+
+### FI-6 wrong API credentials
+{"ok": true, "source": "baseline", "status": "applied", "reason": "ai_error: authentication failed (401)", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 1.14}
+
+### FI-7 personal data included in the request
+{"ok": true, "source": "ai", "status": "applied", "reason": "", "risk_tier": "low", "reminder_action": "standard_reminder", "latency_ms": 16.22}
+
+### FI-8 AI feature flag switched off
+{"ok": true, "source": "baseline", "status": "applied", "reason": "ai_disabled", "risk_tier": "medium", "reminder_action": "sms_reminder", "latency_ms": 0.71}
+
+### log file (last 9 lines)
+2026-12-15 20:28:30,210 WARNING {"appointment_id": 4401, "auto_cancel": false, "confidence": null, "event": "prediction", "latency_ms": 502.12, "model_version": "baseline-checklist-v1", "overbook_allowed": false, "prediction": "no
+2026-12-15 20:28:30,210 WARNING {"errors": ["missing required field 'patient_id'", "field 'age' must be a whole number", "missing required field 'lead_time_days'", "missing required field 'prior_appointments'", "field 'prior_no_sh
+2026-12-15 20:28:30,210 INFO {"event": "sensitive_fields_removed", "fields": ["patient_id"], "request_id": "b152e1468c7b"}
+2026-12-15 20:28:30,211 WARNING {"appointment_id": 4401, "auto_cancel": false, "confidence": null, "event": "prediction", "latency_ms": 1.19, "model_version": "baseline-checklist-v1", "overbook_allowed": false, "prediction": "no_s
+2026-12-15 20:28:30,212 INFO {"event": "sensitive_fields_removed", "fields": ["patient_id"], "request_id": "408b07f844e6"}
+2026-12-15 20:28:30,213 WARNING {"appointment_id": 4401, "auto_cancel": false, "confidence": null, "event": "prediction", "latency_ms": 1.14, "model_version": "baseline-checklist-v1", "overbook_allowed": false, "prediction": "no_s
+2026-12-15 20:28:30,213 INFO {"event": "sensitive_fields_removed", "fields": ["cnic", "patient_id", "patient_name", "phone"], "request_id": "4a83c752aa5b"}
+2026-12-15 20:28:30,229 INFO {"appointment_id": 4401, "auto_cancel": false, "confidence": 0.7338, "event": "prediction", "latency_ms": 16.22, "model_version": "lr-v1-C10.0-seed42-sk1.9.1", "overbook_allowed": false, "prediction": 
+2026-12-15 20:28:30,230 WARNING {"appointment_id": 4401, "auto_cancel": false, "confidence": null, "event": "prediction", "latency_ms": 0.71, "model_version": "baseline-checklist-v1", "overbook_allowed": false, "prediction": "no_s

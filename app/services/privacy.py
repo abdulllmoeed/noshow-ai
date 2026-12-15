@@ -20,7 +20,7 @@ def features_for_model(clean_request: dict) -> dict:
 
 
 def removed_fields(clean_request: dict) -> list:
-    return sorted(k for k in clean_request if k in SENSITIVE_KEYS)
+    return sorted(k for k, v in clean_request.items() if k in SENSITIVE_KEYS and v)
 
 
 def mask(text: str) -> str:
