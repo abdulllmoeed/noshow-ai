@@ -1,0 +1,15 @@
+noshow/ai/factory.py                     fan-out=4 fan-in=1  -> ai.gb_predictor, ai.mock_predictor, ai.predictor, ai.rule_predictor
+noshow/ai/gb_predictor.py                fan-out=2 fan-in=1  -> ai.predictor, features.feature_builder
+noshow/ai/mock_predictor.py              fan-out=1 fan-in=1  -> ai.predictor
+noshow/ai/predictor.py                   fan-out=1 fan-in=6  -> features.feature_builder
+noshow/ai/rule_predictor.py              fan-out=1 fan-in=2  -> ai.predictor
+noshow/config.py                         fan-out=0 fan-in=2  -> -
+noshow/data/repository.py                fan-out=1 fan-in=1  -> features.feature_builder
+noshow/features/feature_builder.py       fan-out=0 fan-in=4  -> -
+noshow/rules/outreach_policy.py          fan-out=0 fan-in=1  -> -
+noshow/rules/reason_codes.py             fan-out=0 fan-in=1  -> -
+noshow/services/circuit_breaker.py       fan-out=0 fan-in=1  -> -
+noshow/services/logging_setup.py         fan-out=0 fan-in=2  -> -
+noshow/services/scoring_service.py       fan-out=7 fan-in=1  -> ai.predictor, ai.rule_predictor, features.feature_builder, rules.outreach_policy, rules.reason_codes, services.circuit_breaker, services.logging_setup
+noshow/services/worklist_service.py      fan-out=1 fan-in=1  -> config
+noshow/web/app.py                        fan-out=7 fan-in=0  -> ai.factory, ai.predictor, config, data.repository, services.logging_setup, services.scoring_service, services.worklist_service
