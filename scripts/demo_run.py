@@ -23,10 +23,17 @@ def main():
     repo.add_appointment(9001, 501, 7, "2026-12-21", "16:30")
 
     request = {
-        "appointment_id": 9001, "patient_id": 501, "age": 23,
-        "lead_time_days": 40, "prior_appointments": 6, "prior_no_shows": 3,
-        "sms_opt_in": 0, "day_of_week": 0, "appt_hour": 16,
-        "patient_name": "Test Patient", "phone": "0300-1234567",
+        "appointment_id": 9001,
+        "patient_id": 501,
+        "age": 23,
+        "lead_time_days": 40,
+        "prior_appointments": 6,
+        "prior_no_shows": 3,
+        "sms_opt_in": 0,
+        "day_of_week": 0,
+        "appt_hour": 16,
+        "patient_name": "Test Patient",
+        "phone": "0300-1234567",
     }
     print("REQUEST (as typed at the front desk):")
     print(json.dumps(request, indent=2))

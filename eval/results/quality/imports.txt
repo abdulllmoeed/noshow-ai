@@ -1,0 +1,14 @@
+app/ai/factory.py                      fan-out=4  -> app.ai.interface, app.ai.mock_adapter, app.ai.remote_adapter, app.ai.sklearn_adapter
+app/ai/interface.py                    fan-out=0  -> -
+app/ai/mock_adapter.py                 fan-out=1  -> app.ai.interface
+app/ai/remote_adapter.py               fan-out=1  -> app.ai.interface
+app/ai/sklearn_adapter.py              fan-out=1  -> app.ai.interface
+app/data/repository.py                 fan-out=0  -> -
+app/rules/baseline.py                  fan-out=0  -> -
+app/rules/business_rules.py            fan-out=0  -> -
+app/rules/validation.py                fan-out=1  -> app.ai.interface
+app/services/logging_setup.py          fan-out=1  -> app.services.privacy
+app/services/prediction_service.py     fan-out=6  -> app.ai.interface, app.rules.baseline, app.rules.business_rules, app.rules.validation, app.services.logging_setup, app.services.privacy
+app/services/privacy.py                fan-out=1  -> app.ai.interface
+app/web/app.py                         fan-out=6  -> app.ai.factory, app.ai.interface, app.data.repository, app.services.logging_setup, app.services.prediction_service, config.settings
+config/settings.py                     fan-out=0  -> -

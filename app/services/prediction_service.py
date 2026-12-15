@@ -36,14 +36,23 @@ class PredictionService:
         try:
             clean = validate_request(raw)
         except ValidationError as exc:
-            log_event(self.logger, logging.WARNING, event="rejected_input",
-                      request_id=request_id, errors=exc.errors)
+            log_event(
+                self.logger,
+                logging.WARNING,
+                event="rejected_input",
+                request_id=request_id,
+                errors=exc.errors,
+            )
             return {"ok": False, "request_id": request_id, "errors": exc.errors}
 
         decision = self._decide(clean, request_id)
         rules = apply_rules(decision["probability"], clean["sms_opt_in"], overbooks_in_slot)
-        record = {"request_id": request_id, "appointment_id": clean["appointment_id"],
-                  **decision, **rules}
+        record = {
+            "request_id": request_id,
+            "appointment_id": clean["appointment_id"],
+            **decision,
+            **rules,
+        }
         record["prediction_id"] = self.repo.save_prediction(record)
         record["latency_ms"] = round((time.perf_counter() - start) * 1000, 2)
         level = logging.INFO if record["source"] == "ai" else logging.WARNING
@@ -61,16 +70,22 @@ class PredictionService:
 
         stripped = removed_fields(clean)
         if stripped:
-            log_event(self.logger, logging.INFO, event="sensitive_fields_removed",
-                      request_id=request_id, fields=stripped)
+            log_event(
+                self.logger,
+                logging.INFO,
+                event="sensitive_fields_removed",
+                request_id=request_id,
+                fields=stripped,
+            )
         result, failure = self._call_ai(features)
         if failure:
             return self._baseline(features, failure)
 
         problems = validate_output(result)
         if problems:
-            return self._baseline(features, "invalid_output: " + "; ".join(problems),
-                                  status="pending_review")
+            return self._baseline(
+                features, "invalid_output: " + "; ".join(problems), status="pending_review"
+            )
         low = result.confidence < self.settings.confidence_threshold
         return {
             "source": "ai",
@@ -123,8 +138,11 @@ class PredictionService:
         self.repo.audit(user_id, f"review:{prediction_id}:{decision}", allowed)
         if not allowed:
             log_event(
-                self.logger, logging.WARNING, event="access_denied",
-                user_id=user_id, action="review",
+                self.logger,
+                logging.WARNING,
+                event="access_denied",
+                user_id=user_id,
+                action="review",
             )
             raise PermissionError("only reviewers or admins can review AI results")
         if decision not in {"accept", "correct", "reject"}:

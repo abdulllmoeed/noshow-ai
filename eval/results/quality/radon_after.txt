@@ -1,0 +1,4 @@
+
+60 blocks (classes, functions, methods) analyzed.
+Average complexity: A (2.716666666666667)
+app/services/prediction_service.py - A (43.07)

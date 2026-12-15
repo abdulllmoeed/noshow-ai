@@ -36,8 +36,11 @@ class PredictionService:
             clean = validate_request(raw)
         except ValidationError as exc:
             log_event(
-                self.logger, logging.WARNING, event="rejected_input",
-                request_id=request_id, errors=exc.errors,
+                self.logger,
+                logging.WARNING,
+                event="rejected_input",
+                request_id=request_id,
+                errors=exc.errors,
             )
             return {"ok": False, "request_id": request_id, "errors": exc.errors}
 
@@ -52,8 +55,11 @@ class PredictionService:
             stripped = removed_fields(clean)
             if stripped:
                 log_event(
-                    self.logger, logging.INFO, event="sensitive_fields_removed",
-                    request_id=request_id, fields=stripped,
+                    self.logger,
+                    logging.INFO,
+                    event="sensitive_fields_removed",
+                    request_id=request_id,
+                    fields=stripped,
                 )
             with self._count_lock:
                 busy = len(self._stuck) >= self._max_stuck
@@ -123,8 +129,11 @@ class PredictionService:
         self.repo.audit(user_id, f"review:{prediction_id}:{decision}", allowed)
         if not allowed:
             log_event(
-                self.logger, logging.WARNING, event="access_denied",
-                user_id=user_id, action="review",
+                self.logger,
+                logging.WARNING,
+                event="access_denied",
+                user_id=user_id,
+                action="review",
             )
             raise PermissionError("only reviewers or admins can review AI results")
         if decision not in {"accept", "correct", "reject"}:

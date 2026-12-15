@@ -33,9 +33,16 @@ def test_tc31_response_time(model, make_service, valid_request):
         times.append((time.perf_counter() - t) * 1000)
     p95 = statistics.quantiles(times, n=20)[18]
     Path(ROOT / "eval/results").mkdir(parents=True, exist_ok=True)
-    (ROOT / "eval/results/tc31_latency.json").write_text(json.dumps({
-        "n": len(times), "median_ms": round(statistics.median(times), 2),
-        "p95_ms": round(p95, 2), "max_ms": round(max(times), 2)}))
+    (ROOT / "eval/results/tc31_latency.json").write_text(
+        json.dumps(
+            {
+                "n": len(times),
+                "median_ms": round(statistics.median(times), 2),
+                "p95_ms": round(p95, 2),
+                "max_ms": round(max(times), 2),
+            }
+        )
+    )
     assert p95 < TARGET_MS
 
 
@@ -58,7 +65,10 @@ def test_tc32_concurrent_requests(model, make_service, valid_request):
 def test_tc33_no_secrets_in_repository():
     out = subprocess.run(
         ["detect-secrets", "scan", "--exclude-files", r"(\.git/|tests/|data/|models/)"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     found = json.loads(out.stdout)["results"]
     assert found == {}, found

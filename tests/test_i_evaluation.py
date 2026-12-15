@@ -10,9 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _run(out):
     subprocess.run(
-        [sys.executable, "eval/evaluate.py", "--seed", "42", "--rows", "6000",
-         "--out", str(out)],
-        cwd=ROOT, check=True, capture_output=True,
+        [sys.executable, "eval/evaluate.py", "--seed", "42", "--rows", "6000", "--out", str(out)],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
     )
     return json.loads(Path(out).read_text())
 

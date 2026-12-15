@@ -18,9 +18,15 @@ THRESHOLD = 0.70
 @pytest.fixture
 def valid_request():
     return {
-        "appointment_id": 101, "patient_id": 7, "age": 34, "lead_time_days": 10,
-        "prior_appointments": 5, "prior_no_shows": 1, "sms_opt_in": 1,
-        "day_of_week": 2, "appt_hour": 11,
+        "appointment_id": 101,
+        "patient_id": 7,
+        "age": 34,
+        "lead_time_days": 10,
+        "prior_appointments": 5,
+        "prior_no_shows": 1,
+        "sms_opt_in": 1,
+        "day_of_week": 2,
+        "appt_hour": 11,
     }
 
 
@@ -44,9 +50,7 @@ def make_service(settings):
         s = replace(settings, **overrides)
         if predictor is None:
             predictor = MockNoShowPredictor()
-        return PredictionService(
-            s, predictor, Repository(s.db_path), get_ai_logger(s.log_path)
-        )
+        return PredictionService(s, predictor, Repository(s.db_path), get_ai_logger(s.log_path))
 
     return _make
 

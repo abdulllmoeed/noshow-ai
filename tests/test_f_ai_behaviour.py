@@ -41,8 +41,7 @@ def test_tc27_small_input_changes(model, make_service, valid_request):
     "overrides",
     [
         {"age": 0, "lead_time_days": 0, "prior_appointments": 1},
-        {"age": 120, "lead_time_days": 365, "prior_appointments": 500,
-         "prior_no_shows": 500},
+        {"age": 120, "lead_time_days": 365, "prior_appointments": 500, "prior_no_shows": 500},
         {"appt_hour": 20, "day_of_week": 6},
     ],
 )
@@ -55,9 +54,7 @@ def test_tc28_boundary_and_rare_inputs(model, make_service, valid_request, overr
 
 def test_tc29_confidence_exactly_at_threshold(make_service, valid_request):
     statuses = {
-        make_service(MockNoShowPredictor(probability=THRESHOLD)).predict(
-            valid_request
-        )["status"]
+        make_service(MockNoShowPredictor(probability=THRESHOLD)).predict(valid_request)["status"]
         for _ in range(5)
     }
     # documented rule: confidence >= threshold is accepted

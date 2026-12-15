@@ -28,9 +28,7 @@ def test_tc16_result_stored_with_metadata(valid_request, make_service):
 
 
 def test_tc17_logging_complete_and_safe(valid_request, make_service):
-    valid_request.update(
-        patient_name="Ali Khan", phone="0301-7654321", cnic="35202-1234567-1"
-    )
+    valid_request.update(patient_name="Ali Khan", phone="0301-7654321", cnic="35202-1234567-1")
     svc = make_service(MockNoShowPredictor(probability=0.9))
     svc.predict(valid_request)
     log = read_log(svc)

@@ -49,9 +49,7 @@ def load_settings() -> Settings:
     return Settings(
         ai_enabled=_bool("NOSHOW_AI_ENABLED", True),
         ai_provider=os.getenv("NOSHOW_AI_PROVIDER", "sklearn"),
-        model_path=Path(
-            os.getenv("NOSHOW_MODEL_PATH", BASE_DIR / "models" / "noshow_lr.joblib")
-        ),
+        model_path=Path(os.getenv("NOSHOW_MODEL_PATH", BASE_DIR / "models" / "noshow_lr.joblib")),
         confidence_threshold=float(os.getenv("NOSHOW_CONFIDENCE_THRESHOLD", "0.70")),
         ai_timeout_seconds=float(os.getenv("NOSHOW_AI_TIMEOUT", "2.0")),
         db_path=Path(os.getenv("NOSHOW_DB_PATH", BASE_DIR / "data" / "clinic.db")),

@@ -62,9 +62,7 @@ def main():
         "validation_auc_by_C": scores,
         "chosen_C": best_c,
         "model_version": version,
-        "coefficients": dict(
-            zip(FEATURES, [round(float(x), 3) for x in model[-1].coef_[0]])
-        ),
+        "coefficients": dict(zip(FEATURES, [round(float(x), 3) for x in model[-1].coef_[0]])),
     }
     Path("eval/results").mkdir(parents=True, exist_ok=True)
     Path("eval/results/training_summary.json").write_text(json.dumps(summary, indent=2))

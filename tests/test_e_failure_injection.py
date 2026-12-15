@@ -42,15 +42,12 @@ def test_tc22_partial_data_sent_straight_to_service(make_service):
 
 
 def test_tc23_impossible_output_blocked(valid_request, make_service):
-    result = make_service(MockNoShowPredictor(mode="rule_breaking")).predict(
-        valid_request
-    )
+    result = make_service(MockNoShowPredictor(mode="rule_breaking")).predict(valid_request)
     assert result["source"] == "baseline" and result["status"] == "pending_review"
 
 
 def test_tc24_sensitive_data_not_sent_to_model(valid_request, make_service):
-    valid_request.update(patient_name="Ali Khan", cnic="35202-1234567-1",
-                         diagnosis="asthma")
+    valid_request.update(patient_name="Ali Khan", cnic="35202-1234567-1", diagnosis="asthma")
     mock = MockNoShowPredictor()
     svc = make_service(mock)
     svc.predict(valid_request)
@@ -64,8 +61,9 @@ def test_tc25_bad_credentials(valid_request, make_service, settings):
     assert svc.predict(valid_request)["source"] == "baseline"
     # remote provider with no key: refused at start-up, the app still runs
     with pytest.raises(AIComponentError) as exc:
-        build_predictor(replace(settings, ai_provider="remote",
-                                remote_api_url="http://x", remote_api_key=""))
+        build_predictor(
+            replace(settings, ai_provider="remote", remote_api_url="http://x", remote_api_key="")
+        )
     assert "key" in str(exc.value)
     remote = RemoteNoShowPredictor("http://127.0.0.1:9/p", "sk-test-SECRET123", 0.3)
     svc2 = make_service(remote)

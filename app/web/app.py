@@ -32,8 +32,15 @@ PAGE = """<!doctype html><title>No-show risk</title>
 {% endif %}"""
 
 FIELDS = [
-    "appointment_id", "patient_id", "age", "lead_time_days", "prior_appointments",
-    "prior_no_shows", "sms_opt_in", "day_of_week", "appt_hour",
+    "appointment_id",
+    "patient_id",
+    "age",
+    "lead_time_days",
+    "prior_appointments",
+    "prior_no_shows",
+    "sms_opt_in",
+    "day_of_week",
+    "appt_hour",
 ]
 
 
@@ -46,7 +53,9 @@ def create_app(service=None):
         except AIComponentError:
             predictor = None  # app still works with the checklist
         service = PredictionService(
-            settings, predictor, Repository(settings.db_path),
+            settings,
+            predictor,
+            Repository(settings.db_path),
             get_ai_logger(settings.log_path),
         )
     app.config["service"] = service

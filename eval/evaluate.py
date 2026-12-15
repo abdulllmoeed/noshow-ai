@@ -179,15 +179,17 @@ def main():
         reps = []
         for s in args.repeat_seeds:
             r = run_once(s, args.rows)
-            reps.append({
-                "seed": s,
-                "baseline_f1": r["overall"]["baseline"]["f1"],
-                "ai_f1": r["overall"]["ai_tuned"]["f1"],
-                "baseline_auc": r["overall"]["baseline"]["roc_auc"],
-                "ai_auc": r["overall"]["ai_tuned"]["roc_auc"],
-                "baseline_recall": r["overall"]["baseline"]["recall"],
-                "ai_recall": r["overall"]["ai_tuned"]["recall"],
-            })
+            reps.append(
+                {
+                    "seed": s,
+                    "baseline_f1": r["overall"]["baseline"]["f1"],
+                    "ai_f1": r["overall"]["ai_tuned"]["f1"],
+                    "baseline_auc": r["overall"]["baseline"]["roc_auc"],
+                    "ai_auc": r["overall"]["ai_tuned"]["roc_auc"],
+                    "baseline_recall": r["overall"]["baseline"]["recall"],
+                    "ai_recall": r["overall"]["ai_tuned"]["recall"],
+                }
+            )
         report["repeat_runs"] = reps
         for key in ("baseline_f1", "ai_f1", "baseline_auc", "ai_auc"):
             vals = [r[key] for r in reps]

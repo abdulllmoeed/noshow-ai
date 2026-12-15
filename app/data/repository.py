@@ -138,9 +138,7 @@ class Repository:
         return [dict(r) for r in rows]
 
     def set_status(self, prediction_id, status):
-        self.conn.execute(
-            "UPDATE ai_prediction SET status=? WHERE id=?", (status, prediction_id)
-        )
+        self.conn.execute("UPDATE ai_prediction SET status=? WHERE id=?", (status, prediction_id))
         self.conn.commit()
 
     def save_feedback(self, prediction_id, reviewer_id, decision, corrected_tier=None):
@@ -164,8 +162,7 @@ class Repository:
 
     def _insert_audit(self, user_id, action, allowed):
         self.conn.execute(
-            "INSERT INTO audit_log (user_id, action, allowed, created_at) "
-            "VALUES (?,?,?,?)",
+            "INSERT INTO audit_log (user_id, action, allowed, created_at) " "VALUES (?,?,?,?)",
             (user_id, action, int(allowed), _now()),
         )
         self.conn.commit()
